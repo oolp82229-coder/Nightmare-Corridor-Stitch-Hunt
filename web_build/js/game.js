@@ -1,4 +1,4 @@
-import { CONFIG } from "./config.js?v=4";
+import { CONFIG } from "./config.js?v=6";
 
 const rand = (min, max) => min + Math.random() * (max - min);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));

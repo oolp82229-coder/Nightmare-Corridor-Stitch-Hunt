@@ -1,4 +1,4 @@
-import { CONFIG, NPC_RECORDS } from "./config.js?v=4";
+import { CONFIG, NPC_RECORDS } from "./config.js?v=6";
 
 const KEY = `${CONFIG.storagePrefix}save`;
 const VALID_LANGUAGES = new Set(["en", "zh-TW", "ja", "ko"]);

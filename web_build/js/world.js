@@ -3,7 +3,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { CONFIG } from "./config.js?v=4";
+import { CONFIG } from "./config.js?v=6";
 
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 const shared = {};
@@ -809,6 +809,21 @@ export class World {
     const pull = new THREE.Mesh(boxGeometry(0.045, 0.11, 0.035), brass);
     pull.position.set(0.025, 1.16, 0.3);
     this.playerBody.add(pull);
+    for (const side of [-1, 1]) {
+      const lapelEdge = tube(this.playerBody, [
+        [side * 0.18, 1.75, 0.16],
+        [side * 0.1, 1.48, 0.275],
+        [side * 0.22, 1.22, 0.285],
+        [side * 0.18, 1.04, 0.265]
+      ], 0.012, zipper, 18);
+      lapelEdge.material = zipper;
+      const shoulderSeam = tube(this.playerBody, [
+        [side * 0.03, 1.57, 0.16],
+        [side * 0.19, 1.59, 0.16],
+        [side * 0.38, 1.48, 0.1]
+      ], 0.012, leather, 12);
+      shoulderSeam.material = leather;
+    }
     const belt = new THREE.Mesh(boxGeometry(0.66, 0.09, 0.47), leather);
     belt.position.set(0, 0.64, 0.01);
     this.playerBody.add(belt);
@@ -855,6 +870,17 @@ export class World {
     const face = ellipsoid(this.playerHead, [0, 0.015, 0.015], [0.225, 0.29, 0.205], skin, 28);
     face.rotation.x = -0.08;
     const jaw = ellipsoid(this.playerHead, [0, -0.19, 0.06], [0.155, 0.105, 0.15], skin, 24);
+    const cheek = material(0x926b65, 0.87, 0);
+    for (const side of [-1, 1]) {
+      const cheekbone = ellipsoid(this.playerHead, [side * 0.145, -0.065, 0.145], [0.078, 0.061, 0.068], cheek, 20);
+      cheekbone.rotation.z = side * 0.18;
+      ellipsoid(this.playerHead, [side * 0.112, -0.204, 0.193], [0.012, 0.009, 0.012], stitch, 10);
+      tube(this.playerHead, [
+        [side * 0.045, -0.112, 0.205],
+        [side * 0.09, -0.128, 0.205],
+        [side * 0.14, -0.108, 0.186]
+      ], 0.008, cheek, 10);
+    }
     const nose = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.16, 5), skin);
     nose.position.set(0, -0.015, 0.213);
     nose.rotation.x = Math.PI / 2;
@@ -874,6 +900,19 @@ export class World {
         [side * 0.095, 0.132, 0.19],
         [side * 0.16, 0.105, 0.17]
       ], 0.022, hair, 8);
+      tube(this.playerHead, [
+        [side * 0.045, 0.092, 0.216],
+        [side * 0.095, 0.11, 0.214],
+        [side * 0.145, 0.085, 0.196]
+      ], 0.009, leather, 10);
+      for (let lash = 0; lash < 3; lash += 1) {
+        const x = side * (0.06 + lash * 0.025);
+        taperedTube(this.playerHead, [
+          [x, 0.055, 0.22],
+          [x + side * 0.012, 0.075, 0.22],
+          [x + side * 0.025, 0.091, 0.209]
+        ], [0.009, 0.006, 0.001], hair, 6, 5);
+      }
       tube(this.playerHead, [
         [side * 0.16, 0.12, 0.18],
         [side * 0.09, 0.145, 0.2],
@@ -1072,6 +1111,7 @@ export class World {
     ellipsoid(this.monster, [-0.26, 1.58, -0.04], [0.38, 0.64, 0.38], flesh, 16).rotation.z = 0.26;
     ellipsoid(this.monster, [0.3, 1.13, -0.06], [0.34, 0.58, 0.31], flesh, 16).rotation.z = -0.36;
     const ribMat = material(0xb0887d, 0.72, 0.02);
+    const blackSuture = material(0x171719, 0.72, 0.5);
     for (let rib = 0; rib < 5; rib += 1) {
       const y = 1.02 + rib * 0.16;
       tube(this.monster, [
@@ -1081,7 +1121,27 @@ export class World {
         [0.31, y + 0.03, 0.31]
       ], 0.025, ribMat, 12);
     }
-    const blackSuture = material(0x171719, 0.72, 0.5);
+    for (const [position, scale, rotation] of [
+      [[-0.44, 1.69, 0.08], [0.32, 0.4, 0.33], 0.44],
+      [[0.43, 1.48, 0.02], [0.36, 0.48, 0.31], -0.5],
+      [[-0.12, 0.76, 0.08], [0.3, 0.24, 0.28], 0.22],
+      [[0.24, 0.91, -0.1], [0.32, 0.29, 0.28], -0.38]
+    ]) {
+      const growth = ellipsoid(this.monster, position, scale, flesh, 22);
+      growth.rotation.z = rotation;
+    }
+    const chestTear = material(0x270c11, 0.94, 0.02);
+    taperedTube(this.monster, [
+      [-0.38, 1.53, 0.31], [-0.18, 1.39, 0.4], [0.02, 1.45, 0.43],
+      [0.2, 1.28, 0.4], [0.39, 1.18, 0.29]
+    ], [0.018, 0.075, 0.11, 0.072, 0.012], chestTear, 24, 9);
+    for (let tendon = 0; tendon < 4; tendon += 1) {
+      const x = -0.29 + tendon * 0.19;
+      taperedTube(this.monster, [
+        [x, 1.66, 0.28], [x + 0.04, 1.45, 0.42], [x - 0.03, 1.23, 0.4],
+        [x + 0.06, 1.02, 0.32]
+      ], [0.012, 0.022, 0.016, 0.004], tendon % 2 ? ribMat : blackSuture, 15, 6);
+    }
     for (let seam = 0; seam < 8; seam += 1) {
       const y = 0.91 + seam * 0.19;
       tube(this.monster, [
@@ -1106,11 +1166,15 @@ export class World {
       ellipsoid(this.monster, [side * 0.15, 2.22, 0.44], [side < 0 ? 0.045 : 0.082, side < 0 ? 0.04 : 0.067, 0.04], side < 0 ? emptySocket : eye, 24);
       const brow = link(this.monster, [side * 0.07, 2.32, 0.4], [side * 0.26, 2.3, 0.32], 0.045, bone);
       brow.rotation.z = side * 0.2;
-      for (let tooth = 0; tooth < 3; tooth += 1) {
-        const fang = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 5), bone);
-        fang.position.set(-0.12 + tooth * 0.1, 1.88, 0.48);
+      for (let tooth = 0; tooth < 4; tooth += 1) {
+        const x = -0.17 + tooth * 0.105;
+        const fang = new THREE.Mesh(new THREE.ConeGeometry(tooth % 2 ? 0.032 : 0.041, tooth % 2 ? 0.1 : 0.15, 7), bone);
+        fang.position.set(x, 1.88, 0.48);
         fang.rotation.x = Math.PI;
         this.monster.add(fang);
+        const lowerFang = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.1, 7), bone);
+        lowerFang.position.set(x + 0.025, 2.035, 0.48);
+        this.monster.add(lowerFang);
       }
     }
     ellipsoid(this.monster, [-0.34, 2.33, 0.05], [0.21, 0.28, 0.22], flesh, 14);
@@ -1181,6 +1245,24 @@ export class World {
       ellipsoid(this.monster, [x - 0.047, y, 0.39 - Math.abs(x) * 0.13], [0.02, 0.02, 0.02], iron, 8);
       ellipsoid(this.monster, [x + 0.047, y, 0.39 - Math.abs(x) * 0.13], [0.02, 0.02, 0.02], iron, 8);
     }
+    const chainMat = material(0x5b5554, 0.3, 0.86);
+    for (let linkIndex = 0; linkIndex < 13; linkIndex += 1) {
+      const t = linkIndex / 12;
+      const x = THREE.MathUtils.lerp(0.56, 1.0, t) + Math.sin(t * Math.PI * 3) * 0.045;
+      const y = THREE.MathUtils.lerp(1.34, 0.37, t);
+      const z = THREE.MathUtils.lerp(0.18, 0.38, t);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.026, 6, 12), chainMat);
+      ring.position.set(x, y, z);
+      ring.rotation.x = Math.PI / 2;
+      ring.rotation.z = t * Math.PI * 4;
+      this.monster.add(ring);
+      if (linkIndex % 3 === 0) {
+        const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.016, 5, 14), iron);
+        shackle.position.set(x + 0.035, y - 0.06, z + 0.015);
+        shackle.rotation.set(Math.PI / 2, 0.18, t * Math.PI * 2);
+        this.monster.add(shackle);
+      }
+    }
     for (let faceStitch = 0; faceStitch < 10; faceStitch += 1) {
       const x = -0.28 + faceStitch * 0.062;
       const y = 2.36 - faceStitch * 0.012;
@@ -1194,10 +1276,14 @@ export class World {
       const x = (vein - 3.5) * 0.1;
       tube(this.monster, [[x, 0.76, 0.34], [x + 0.08, 1.1, 0.43], [x - 0.05, 1.45, 0.42], [x + 0.1, 1.78, 0.34]], 0.018, veinMat, 12);
     }
-    for (let spike = 0; spike < 4; spike += 1) {
-      const quill = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.48 + spike % 2 * 0.18, 6), bone);
-      quill.position.set(-0.38 + spike * 0.23, 2.55 + (spike % 2) * 0.08, -0.02);
-      quill.rotation.z = -0.35 + spike * 0.18;
+    for (let spike = 0; spike < 6; spike += 1) {
+      const x = -0.45 + spike * 0.18;
+      const y = 1.48 + Math.sin(spike * 1.2) * 0.28;
+      const vertebra = ellipsoid(this.monster, [x, y, -0.31], [0.13, 0.17, 0.13], ribMat, 14);
+      vertebra.rotation.z = (spike % 2 ? 1 : -1) * 0.2;
+      const quill = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.44 + spike % 2 * 0.15, 8), bone);
+      quill.position.set(x, y + 0.12, -0.43);
+      quill.rotation.z = -0.72 + spike * 0.27;
       this.monster.add(quill);
     }
     this.monsterGlow = new THREE.PointLight(0xff263c, 2.6, 8, 1.8);
@@ -1291,6 +1377,8 @@ export class World {
     this.obstacleMaterials = {
       stone: material(0x4b3b3d, 0.89, 0.08),
       rusty: material(0x69423c, 0.58, 0.48),
+      rustDark: material(0x342628, 0.84, 0.26),
+      warning: material(0xffbf4f, 0.42, 0.22, { emissive: 0x6a2c08, emissiveIntensity: 0.5 }),
       dark: material(0x07080b, 0.98, 0),
       flesh: material(0x76504d, 0.5, 0.02),
       fake: material(0xa358c9, 0.25, 0.12, { emissive: 0x712397, emissiveIntensity: 1.5, transparent: true, opacity: 0.72 }),
@@ -1356,6 +1444,19 @@ export class World {
         rim.rotation.x = Math.PI / 2;
         rim.position.y = 0.025;
         group.add(rim);
+        for (let crack = 0; crack < 12; crack += 1) {
+          const angle = crack / 12 * Math.PI * 2;
+          const start = [Math.cos(angle) * 0.88, 0.028, Math.sin(angle) * 0.88];
+          const mid = [Math.cos(angle + 0.08) * 1.08, 0.03, Math.sin(angle + 0.08) * 1.08];
+          const end = [Math.cos(angle - 0.06) * (1.17 + crack % 3 * 0.06), 0.03, Math.sin(angle - 0.06) * (1.17 + crack % 3 * 0.06)];
+          tube(group, [start, mid, end], 0.017, crack % 3 ? this.obstacleMaterials.rustDark : this.obstacleMaterials.stone, 8);
+          if (crack % 3 === 0) {
+            const shard = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 5), this.obstacleMaterials.stone);
+            shard.position.set(mid[0], 0.07, mid[2]);
+            shard.rotation.z = angle;
+            group.add(shard);
+          }
+        }
       } else if (kind === "guillotine") {
         for (const x of [-0.62, 0.62]) {
           const support = new THREE.Mesh(boxGeometry(0.13, 1.86, 0.2), this.obstacleMaterials.rusty);
@@ -1381,6 +1482,33 @@ export class World {
           toothMesh.rotation.x = Math.PI;
           group.add(toothMesh);
         }
+        for (const x of [-0.46, 0.46]) {
+          const pulley = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.032, 6, 14), this.obstacleMaterials.glow);
+          pulley.position.set(x, 1.85, 0.13);
+          group.add(pulley);
+          const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.25, 8), this.obstacleMaterials.rustDark);
+          axle.rotation.x = Math.PI / 2;
+          axle.position.set(x, 1.85, 0.13);
+          group.add(axle);
+          for (let chainLink = 0; chainLink < 6; chainLink += 1) {
+            const linkMesh = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.009, 4, 8), this.obstacleMaterials.rustDark);
+            linkMesh.position.set(x, 1.77 - chainLink * 0.075, 0.15);
+            linkMesh.rotation.x = chainLink % 2 ? Math.PI / 2 : 0;
+            group.add(linkMesh);
+          }
+        }
+        for (let bloodDrop = 0; bloodDrop < 5; bloodDrop += 1) {
+          const drop = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.12 + bloodDrop % 2 * 0.06, 6), this.obstacleMaterials.flesh);
+          drop.position.set(-0.4 + bloodDrop * 0.2, 1.28, 0.12);
+          drop.rotation.x = Math.PI;
+          group.add(drop);
+        }
+        const lampMaterial = new THREE.MeshBasicMaterial({ color: 0xff4048 });
+        for (const x of [-0.53, 0.53]) {
+          const warningLamp = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), lampMaterial);
+          warningLamp.position.set(x, 1.72, 0.18);
+          group.add(warningLamp);
+        }
       } else if (kind === "noose") {
         const ironBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.95, 12), this.obstacleMaterials.rusty);
         ironBeam.rotation.z = Math.PI / 2;
@@ -1404,7 +1532,17 @@ export class World {
             net.position.set(x, y, 0.16);
             group.add(net);
             if (post < 7) link(group, [x, y, 0.16], [x + 0.24, y + 0.13, 0.16], 0.012, mesh, 5);
+            if (row < 4 && post < 7) link(group, [x, y, 0.16], [x + 0.24, y - 0.13, 0.16], 0.009, mesh, 5);
           }
+        }
+        for (const x of [-0.72, -0.36, 0, 0.36, 0.72]) {
+          tube(group, [[x, 1.84, 0.1], [x + 0.04, 1.43, 0.13], [x - 0.025, 1.0, 0.16]], 0.014, this.obstacleMaterials.rustDark, 12);
+        }
+        for (let stripe = 0; stripe < 5; stripe += 1) {
+          const warningTab = new THREE.Mesh(boxGeometry(0.17, 0.07, 0.025), stripe % 2 ? this.obstacleMaterials.rustDark : this.obstacleMaterials.warning);
+          warningTab.position.set(-0.65 + stripe * 0.32, 1.89, 0.17);
+          warningTab.rotation.z = -0.22;
+          group.add(warningTab);
         }
         const groundArrow = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([
           new THREE.Vector2(-0.2, -0.12), new THREE.Vector2(0.2, -0.12),
