@@ -14,6 +14,10 @@ export class AudioManager {
     this.metalTimer = 8;
     this.lastFootstep = 0;
     this.track = "title";
+    this.originalBuffers = { title: null, game: null };
+    this.originalSources = { title: null, game: null };
+    this.originalGains = { title: null, game: null };
+    this.originalLoadPromise = null;
   }
 
   async unlock() {
@@ -28,10 +32,16 @@ export class AudioManager {
       this.musicBus = this.context.createGain();
       this.sfxBus = this.context.createGain();
       this.musicGain = { title: this.context.createGain(), game: this.context.createGain() };
+      this.originalGains.title = this.context.createGain();
+      this.originalGains.game = this.context.createGain();
       this.musicBus.connect(this.master);
       this.sfxBus.connect(this.master);
       this.musicGain.title.connect(this.musicBus);
       this.musicGain.game.connect(this.musicBus);
+      this.originalGains.title.connect(this.musicGain.title);
+      this.originalGains.game.connect(this.musicGain.game);
+      this.originalGains.title.gain.value = 0.72;
+      this.originalGains.game.gain.value = 0.72;
       this.master.connect(this.context.destination);
       this.createDrone("title");
       this.createDrone("game");
@@ -50,12 +60,43 @@ export class AudioManager {
       pulse.stop(now + 0.012);
       await this.context.resume();
       this.unlocked = this.context.state === "running";
-      if (this.unlocked) this.setTrack(this.track, 0.16);
+      if (this.unlocked) {
+        await this.loadOriginalBgm();
+        this.setTrack(this.track, 0.16);
+      }
       return this.unlocked;
     } catch (error) {
       console.warn("Browser audio could not be unlocked from this gesture.", error);
       return false;
     }
+  }
+
+  async loadOriginalBgm() {
+    if (!this.context) return false;
+    if (this.originalLoadPromise) return this.originalLoadPromise;
+    this.originalLoadPromise = Promise.all([
+      this.loadOriginalTrack("title", "./assets/audio/bgm_title_pcm.wav"),
+      this.loadOriginalTrack("game", "./assets/audio/bgm_game_pcm.wav")
+    ]).then(() => true).catch(error => {
+      console.warn("Original BGM could not be decoded; procedural ambient remains active.", error);
+      return false;
+    });
+    return this.originalLoadPromise;
+  }
+
+  async loadOriginalTrack(kind, url) {
+    if (this.originalBuffers[kind]) return;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`BGM asset returned ${response.status}: ${url}`);
+    const encoded = await response.arrayBuffer();
+    const buffer = await this.context.decodeAudioData(encoded);
+    this.originalBuffers[kind] = buffer;
+    const source = this.context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(this.originalGains[kind]);
+    source.start();
+    this.originalSources[kind] = source;
   }
 
   createDrone(kind) {
@@ -230,6 +271,9 @@ export class AudioManager {
   }
 
   dispose() {
+    for (const source of Object.values(this.originalSources)) {
+      try { source.stop(); } catch {}
+    }
     for (const oscillator of this.oscillators) {
       try { oscillator.stop(); } catch {}
     }
