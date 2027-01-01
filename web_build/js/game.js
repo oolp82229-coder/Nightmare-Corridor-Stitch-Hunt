@@ -34,6 +34,7 @@ export class Game {
     this.riftChoices = [];
     this.state = this.createState();
     this.world.showTitle();
+    this.world.setCharacter(this.character);
     this.world.setDifficulty(this.difficulty);
     this.world.update(0, this.worldState());
   }

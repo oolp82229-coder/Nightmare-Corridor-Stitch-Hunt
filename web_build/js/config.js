@@ -20,7 +20,7 @@ export const CONFIG = Object.freeze({
   sanDrain: 3.2,
   speedDrain: 1.8,
   dangerDrain: 2.2,
-  qteDuration: 1.2,
+  qteDuration: 2.2,
   qteTaps: 5,
   qteScore: 500,
   strobeStart: 34,

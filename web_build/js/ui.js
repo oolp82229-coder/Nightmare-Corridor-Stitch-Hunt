@@ -11,6 +11,7 @@ export class GameUI {
     this.toastTimer = 0;
     this.mode = "title";
     this.lastWarning = "";
+    this.previousSfxVolume = storage.data.settings.sfxVolume || 0.82;
     this.bind();
     this.refresh();
   }
@@ -26,6 +27,12 @@ export class GameUI {
       this.callbacks.action("qte_tap");
     });
     $("#language-select").addEventListener("change", event => this.callbacks.language(event.target.value));
+    $("#sfx-toggle").addEventListener("click", () => {
+      const current = this.storage.data.settings.sfxVolume;
+      if (current > 0) this.previousSfxVolume = current;
+      this.callbacks.setting({ sfxVolume: current > 0 ? 0 : this.previousSfxVolume });
+      this.updateSfxToggle();
+    });
     document.querySelectorAll("[data-character]").forEach(button => button.addEventListener("click", () => this.callbacks.character(button.dataset.character)));
     document.querySelectorAll("[data-difficulty]").forEach(button => button.addEventListener("click", () => this.callbacks.difficulty(button.dataset.difficulty)));
     document.querySelectorAll("[data-open]").forEach(button => button.addEventListener("click", () => this.openModal(button.dataset.open)));
@@ -53,6 +60,8 @@ export class GameUI {
     $("#language-select").value = this.locale.language;
     $("#title-best").textContent = this.storage.data.bestDistance.toLocaleString();
     this.updateSettings(this.storage.data.settings);
+    document.querySelectorAll("[data-character]").forEach(button => button.classList.toggle("active", button.dataset.character === this.storage.data.character));
+    document.querySelectorAll("[data-difficulty]").forEach(button => button.classList.toggle("active", button.dataset.difficulty === this.storage.data.difficulty));
     this.updateLeaderboard();
     this.updateLore();
   }
@@ -89,12 +98,20 @@ export class GameUI {
   updateSettings(settings) {
     $("#bgm-volume").value = String(Math.round(settings.bgmVolume * 100));
     $("#sfx-volume").value = String(Math.round(settings.sfxVolume * 100));
+    if (settings.sfxVolume > 0) this.previousSfxVolume = settings.sfxVolume;
     $("#bgm-value").textContent = `${Math.round(settings.bgmVolume * 100)}%`;
     $("#sfx-value").textContent = `${Math.round(settings.sfxVolume * 100)}%`;
     document.querySelectorAll("[data-sensitivity]").forEach(button => button.classList.toggle("active", button.dataset.sensitivity === settings.touchSens));
     document.querySelectorAll("[data-quality]").forEach(button => button.classList.toggle("active", button.dataset.quality === settings.graphicsMode));
     $("#vibration-button").textContent = settings.vibration ? this.t("vibration") + " · ON" : this.t("vibration") + " · OFF";
     $("#vibration-button").classList.toggle("active", settings.vibration);
+    this.updateSfxToggle();
+  }
+  updateSfxToggle() {
+    const enabled = this.storage.data.settings.sfxVolume > 0;
+    const button = $("#sfx-toggle");
+    button.textContent = `${this.t("sfx_short")} · ${this.t(enabled ? "on_short" : "off_short")}`;
+    button.setAttribute("aria-pressed", String(enabled));
   }
   updateLeaderboard(records = this.storage.data.leaderboard) {
     const list = records.length ? records : NPC_RECORDS;
