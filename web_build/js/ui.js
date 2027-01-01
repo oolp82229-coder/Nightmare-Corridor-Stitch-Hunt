@@ -16,17 +16,16 @@ export class GameUI {
     this.refresh();
   }
   bind() {
-    document.querySelectorAll("button").forEach(button => button.addEventListener("pointerdown", event => event.stopPropagation()));
+    document.querySelectorAll("button").forEach(button => {
+      button.addEventListener("pointerdown", event => event.stopPropagation());
+      button.addEventListener("click", event => event.stopPropagation());
+    });
     $("#start-button").addEventListener("click", this.callbacks.start);
     $("#pause-button").addEventListener("click", this.callbacks.pause);
     $("#resume-button").addEventListener("click", this.callbacks.resume);
     $("#pause-title-button").addEventListener("click", this.callbacks.backToTitle);
     $("#retry-button").addEventListener("click", this.callbacks.restart);
     $("#gameover-title-button").addEventListener("click", this.callbacks.backToTitle);
-    $("#qte-button").addEventListener("pointerdown", event => {
-      event.preventDefault();
-      this.callbacks.action("qte_tap");
-    });
     $("#language-select").addEventListener("change", event => this.callbacks.language(event.target.value));
     $("#sfx-toggle").addEventListener("click", () => {
       const current = this.storage.data.settings.sfxVolume;
@@ -269,11 +268,14 @@ export class GameUI {
     } else {
       this.lastWarning = "";
     }
-    $("#veins").style.opacity = state.san < 40 ? String(Math.min(0.82, (40 - state.san) / 42)) : "0";
+    const danger = Math.max(0, Math.min(1, state.danger || 0));
+    const sanityVignette = state.san < 40 ? Math.min(0.82, (40 - state.san) / 42) : 0;
+    $("#veins").style.opacity = String(Math.max(sanityVignette, danger * 0.46));
     $("#grain").style.opacity = state.mode === "playing" ? String(0.13 + Math.max(0, 40 - state.san) / 160) : "0.12";
     $("#flash").style.opacity = String(Math.max(state.flashAlpha || 0, state.strobeFlash * 0.88));
     $("#scare-overlay").classList.toggle("hidden", state.jumpscareTimer <= 0);
-    $("#vignette").style.opacity = state.event === "blackout" ? "1" : String(0.62 + (100 - state.san) / 270);
+    $("#vignette").style.opacity = state.event === "blackout" ? "0.68" :
+      String(state.mode === "title" ? 0.22 : 0.24 + (100 - san) / 400);
     $("#difficulty-description").textContent = this.t(`difficulty_${state.difficulty}`);
     document.querySelectorAll("[data-character]").forEach(button => button.classList.toggle("active", button.dataset.character === state.character));
     document.querySelectorAll("[data-difficulty]").forEach(button => button.classList.toggle("active", button.dataset.difficulty === state.difficulty));

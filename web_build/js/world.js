@@ -274,12 +274,12 @@ export class World {
   }
 
   buildLighting() {
-    this.ambient = new THREE.HemisphereLight(0x9aafc4, 0x26202a, 1.4);
+    this.ambient = new THREE.HemisphereLight(0x9aafc4, 0x26202a, 1.6);
     this.scene.add(this.ambient);
     this.keyLight = new THREE.DirectionalLight(0xc0d9eb, 1.8);
     this.keyLight.position.set(-4, 7, -1);
     this.scene.add(this.keyLight);
-    this.flashlight = new THREE.SpotLight(0xf0f6ff, 54, 45, Math.PI / 6, 0.54, 1.35);
+    this.flashlight = new THREE.SpotLight(0xf0f6ff, 78, 64, Math.PI / 5.2, 0.5, 1.1);
     this.flashlight.position.set(0.32, 1.2, 0.45);
     this.flashlight.target = this.flashlightTarget;
     this.flashlight.castShadow = true;
@@ -317,7 +317,7 @@ export class World {
       const bulb = new THREE.Mesh(boxGeometry(0.86, 0.035, 0.18), new THREE.MeshBasicMaterial({ color: 0xc3e6ee }));
       bulb.position.y = 5.1;
       fixture.add(bulb);
-      const light = new THREE.PointLight(0xc3e6ee, 2.4, 16, 1.7);
+      const light = new THREE.PointLight(0xc3e6ee, 3.2, 21, 1.6);
       light.position.set(0, 4.95, 4 + i * 19);
       fixture.position.z = 4 + i * 19;
       this.scene.add(light);
@@ -1340,45 +1340,79 @@ export class World {
           group.add(toothMesh);
         }
       } else if (kind === "noose") {
-        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.5, 6), this.obstacleMaterials.rusty);
-        rope.position.y = 1.78;
-        group.add(rope);
-        const cageFrame = material(0x514b4c, 0.34, 0.82);
-        const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.28, 1.18, 8, 1, true), cageFrame);
-        cage.position.y = 0.9;
-        group.add(cage);
-        for (let bar = 0; bar < 8; bar += 1) {
-          const angle = bar * Math.PI / 4;
-          link(group,
-            [Math.cos(angle) * 0.36, 0.28, Math.sin(angle) * 0.36],
-            [Math.cos(angle) * 0.36, 1.52, Math.sin(angle) * 0.36],
-            0.022, cageFrame, 6);
+        const ironBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.95, 12), this.obstacleMaterials.rusty);
+        ironBeam.rotation.z = Math.PI / 2;
+        ironBeam.position.set(0, 1.52, 0.05);
+        group.add(ironBeam);
+        for (let chain = 0; chain < 5; chain += 1) {
+          const x = -0.72 + chain * 0.36;
+          for (let linkIndex = 0; linkIndex < 6; linkIndex += 1) {
+            const loop = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 5, 8), this.obstacleMaterials.glow);
+            loop.position.set(x, 1.84 - linkIndex * 0.115, 0.08);
+            loop.rotation.x = linkIndex % 2 ? Math.PI / 2 : 0;
+            group.add(loop);
+          }
         }
-        for (const y of [0.31, 1.48]) {
-          const rail = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.025, 5, 16), cageFrame);
-          rail.position.y = y;
-          rail.rotation.x = Math.PI / 2;
-          group.add(rail);
+        const mesh = material(0x333333, 0.82, 0.36);
+        for (let row = 0; row < 5; row += 1) {
+          for (let post = 0; post < 8; post += 1) {
+            const x = -0.84 + post * 0.24;
+            const y = 0.99 + row * 0.13;
+            const net = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), mesh);
+            net.position.set(x, y, 0.16);
+            group.add(net);
+            if (post < 7) link(group, [x, y, 0.16], [x + 0.24, y + 0.13, 0.16], 0.012, mesh, 5);
+          }
         }
-        const body = ellipsoid(group, [0, 0.43, 0], [0.19, 0.32, 0.14], this.obstacleMaterials.flesh, 12);
-        body.rotation.z = 0.22;
-        const skull = ellipsoid(group, [0.02, 0.74, 0.02], [0.16, 0.18, 0.14], this.obstacleMaterials.stone, 12);
-        ellipsoid(group, [-0.055, 0.77, 0.145], [0.035, 0.025, 0.015], this.obstacleMaterials.glow, 8);
-        ellipsoid(group, [0.07, 0.77, 0.145], [0.035, 0.025, 0.015], this.obstacleMaterials.glow, 8);
-        skull.rotation.z = -0.15;
-        for (const side of [-1, 1]) link(group, [side * 0.12, 0.52, 0], [side * 0.23, 0.2, 0.05], 0.04, this.obstacleMaterials.flesh, 6);
+        const groundArrow = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([
+          new THREE.Vector2(-0.2, -0.12), new THREE.Vector2(0.2, -0.12),
+          new THREE.Vector2(0.2, 0.02), new THREE.Vector2(0.36, 0.02),
+          new THREE.Vector2(0, 0.28), new THREE.Vector2(-0.36, 0.02),
+          new THREE.Vector2(-0.2, 0.02)
+        ])), new THREE.MeshBasicMaterial({ color: 0x68d8f2, transparent: true, opacity: 0.82, side: THREE.DoubleSide }));
+        groundArrow.rotation.x = Math.PI / 2;
+        groundArrow.position.set(0, 0.035, 0.35);
+        group.add(groundArrow);
       } else if (kind === "zombie") {
-        const torso = ellipsoid(group, [0, 0.37, 0], [0.48, 0.28, 0.43], this.obstacleMaterials.flesh, 14);
-        torso.rotation.z = 0.22;
-        const head = ellipsoid(group, [0.1, 0.63, 0.31], [0.22, 0.2, 0.2], this.obstacleMaterials.flesh, 14);
-        head.rotation.z = -0.28;
+        const cabinet = material(0x52605f, 0.38, 0.74);
+        const cabinetDark = material(0x273333, 0.48, 0.7);
+        const locker = new THREE.Mesh(boxGeometry(1.48, 2.18, 0.68), cabinet);
+        locker.position.set(0, 1.09, 0);
+        group.add(locker);
         for (const side of [-1, 1]) {
-          link(group, [side * 0.3, 0.43, 0.1], [side * 0.48, 0.14, 0.34], 0.09, this.obstacleMaterials.flesh, 7);
-          ellipsoid(group, [side * 0.48, 0.14, 0.34], [0.1, 0.08, 0.12], this.obstacleMaterials.stone, 8);
-          link(group, [side * 0.22, 0.2, 0], [side * 0.36, 0.05, -0.38], 0.085, this.obstacleMaterials.flesh, 7);
+          const door = new THREE.Mesh(boxGeometry(0.68, 2.08, 0.045), side < 0 ? cabinetDark : cabinet);
+          door.position.set(side * 0.37, 1.1, 0.36);
+          group.add(door);
+          const vent = new THREE.Mesh(boxGeometry(0.22, 0.28, 0.025), this.obstacleMaterials.rusty);
+          vent.position.set(side * 0.37, 1.82, 0.39);
+          group.add(vent);
+          for (let slot = 0; slot < 4; slot += 1) {
+            const slat = new THREE.Mesh(boxGeometry(0.16, 0.025, 0.025), cabinetDark);
+            slat.position.set(side * 0.37, 1.72 + slot * 0.065, 0.41);
+            group.add(slat);
+          }
+          const handle = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 6, 12), this.obstacleMaterials.glow);
+          handle.position.set(side * 0.37 + (side < 0 ? 0.21 : -0.21), 1.08, 0.405);
+          group.add(handle);
+          const numberPlate = new THREE.Mesh(boxGeometry(0.24, 0.13, 0.025), material(0xb9c0b4, 0.45, 0.25));
+          numberPlate.position.set(side * 0.37, 1.39, 0.405);
+          group.add(numberPlate);
         }
-        for (const eyeX of [-0.015, 0.17]) ellipsoid(group, [eyeX, 0.66, 0.48], [0.035, 0.03, 0.02], this.obstacleMaterials.glow, 8);
-        tube(group, [[-0.02, 0.52, 0.49], [0.1, 0.48, 0.53], [0.2, 0.54, 0.48]], 0.018, this.obstacleMaterials.rusty, 8);
+        const topDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.78, 14), this.obstacleMaterials.rusty);
+        topDrum.rotation.z = Math.PI / 2;
+        topDrum.position.set(0.1, 2.48, 0.02);
+        group.add(topDrum);
+        for (const side of [-1, 1]) {
+          const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.85, 14), this.obstacleMaterials.rusty);
+          barrel.position.set(side * 0.78, 0.42, 0.03);
+          group.add(barrel);
+          for (const y of [0.17, 0.42, 0.67]) {
+            const band = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.024, 5, 16), cabinetDark);
+            band.position.set(side * 0.78, y, 0.03);
+            band.rotation.x = Math.PI / 2;
+            group.add(band);
+          }
+        }
       } else if (kind === "bloodhand") {
         const blood = material(0x751621, 0.25, 0.12, { emissive: 0x9b1024, emissiveIntensity: 1.5, transparent: true, opacity: 0.84 });
         const palm = ellipsoid(group, [0, 1.05, 0.14], [0.74, 0.68, 0.18], blood, 16);
@@ -1480,6 +1514,7 @@ export class World {
       pillRed: material(0xe34955, 0.16, 0.05, { transparent: true, opacity: 0.88, emissive: 0x4c0811, emissiveIntensity: 0.25 }),
       pillWhite: material(0xf0eee4, 0.2, 0.04, { transparent: true, opacity: 0.82 }),
       pillBlue: material(0x75b9ed, 0.16, 0.05, { transparent: true, opacity: 0.88, emissive: 0x071c46, emissiveIntensity: 0.25 }),
+      tapeGlow: material(0x9d8aff, 0.2, 0.4, { emissive: 0x5d43c9, emissiveIntensity: 1.8 }),
       paper: material(0xe4c992, 0.74, 0.01),
       ink: material(0x701f2b, 0.72, 0.04),
       tape: material(0x252930, 0.32, 0.58)
@@ -1547,7 +1582,7 @@ export class World {
       const cassette = new THREE.Mesh(boxGeometry(0.48, 0.32, 0.11), pickupMaterials.tape);
       tape.add(cassette);
       for (const x of [-0.12, 0.12]) {
-        const spool = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 5, 10), pickupMaterials.glow);
+        const spool = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 5, 10), pickupMaterials.tapeGlow);
         spool.position.set(x, 0.035, 0.065);
         tape.add(spool);
       }
@@ -1562,6 +1597,30 @@ export class World {
         }
       }
       variants.tape = tape;
+      const pickupHalo = new THREE.Group();
+      pickupHalo.position.y = -1.03;
+      const haloColors = { battery: 0x4df58b, pill: 0x82dfff, talisman: 0xffd76c, tape: 0xb88cff };
+      for (const [kind, color] of Object.entries(haloColors)) {
+        const halo = new THREE.Mesh(
+          new THREE.CircleGeometry(kind === "talisman" ? 0.48 : 0.38, 24),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false })
+        );
+        halo.rotation.x = -Math.PI / 2;
+        halo.position.y = 0.012;
+        halo.visible = kind === "battery";
+        pickupHalo.add(halo);
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(kind === "talisman" ? 0.42 : 0.32, 0.018, 6, 24),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.76 })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.028;
+        ring.visible = kind === "battery";
+        pickupHalo.add(ring);
+        if (kind === "battery") pickupHalo.userData.activeHalo = [halo, ring];
+      }
+      mesh.add(pickupHalo);
+      mesh.userData.halo = pickupHalo;
       for (const [kind, variant] of Object.entries(variants)) {
         variant.visible = kind === "battery";
         mesh.add(variant);
@@ -1569,7 +1628,7 @@ export class World {
       mesh.userData.noShadow = true;
       mesh.visible = false;
       this.scene.add(mesh);
-      this.pickupPool.push({ mesh, variants, active: false, kind: "battery", lane: 1, z: 0, collected: false });
+      this.pickupPool.push({ mesh, variants, halo: pickupHalo, active: false, kind: "battery", lane: 1, z: 0, collected: false });
     }
     this.particleMat = new THREE.MeshBasicMaterial({ color: 0xa5eaff, transparent: true, opacity: 0.86 });
     for (let i = 0; i < 40; i += 1) {
@@ -1762,6 +1821,13 @@ export class World {
     entry.mesh.visible = true;
     entry.mesh.position.set(CONFIG.lanes[lane], 1.05, z);
     for (const [variant, object] of Object.entries(entry.variants)) object.visible = variant === kind;
+    for (let index = 0; index < entry.halo.children.length; index += 2) {
+      const visible = entry.halo.children[index].material.color.getHex() === ({
+        battery: 0x4df58b, pill: 0x82dfff, talisman: 0xffd76c, tape: 0xb88cff
+      }[kind]);
+      entry.halo.children[index].visible = visible;
+      entry.halo.children[index + 1].visible = visible;
+    }
     return entry;
   }
 
@@ -1809,7 +1875,7 @@ export class World {
     this.playerBody.rotation.z = state.sliding ? -0.28 : Math.sin(this.time * 9) * 0.022;
     this.playerBody.scale.y = (state.sliding ? 0.58 : 1) * 1.12;
     this.playerHead.rotation.x = Math.sin(this.time * 3.1) * (this.isTitle ? 0.035 : 0.03);
-    this.playerHead.rotation.y = Math.sin(this.time * 1.2) * (this.isTitle ? 0.1 : 0.035);
+    this.playerHead.rotation.y = this.isTitle ? Math.sin(this.time * 1.7) * 0.28 + Math.sin(this.time * 3.4) * 0.08 : Math.sin(this.time * 1.2) * 0.035;
     this.playerHair.rotation.z = Math.sin(this.time * 1.6) * 0.025;
     this.playerLongHair.rotation.z = Math.sin(this.time * 1.5) * 0.045;
     this.hairStrands.forEach((strand, index) => {
@@ -1818,33 +1884,43 @@ export class World {
       strand.rotation.z = Math.sin(delay * 0.72) * 0.075;
     });
     this.playerArms.forEach((arm, index) => {
-      arm.rotation.x = Math.sin(this.time * 13 + index * Math.PI) * (state.sliding ? 0.06 : 0.22);
-      arm.rotation.z = (index === 0 ? 1 : -1) * (0.12 + Math.sin(this.time * 13 + index * Math.PI) * 0.14);
+      const gaitRate = this.isTitle ? 2.2 : 13;
+      const gaitAmount = this.isTitle ? 0.035 : state.sliding ? 0.06 : 0.22;
+      arm.rotation.x = Math.sin(this.time * gaitRate + index * Math.PI) * gaitAmount;
+      arm.rotation.z = (index === 0 ? 1 : -1) * (this.isTitle ? 0.045 + Math.sin(this.time * 1.8 + index) * 0.025 :
+        0.12 + Math.sin(this.time * gaitRate + index * Math.PI) * 0.14);
     });
     this.playerLegs.forEach((leg, index) => {
-      leg.rotation.x = Math.sin(this.time * 13 + index * Math.PI) * (state.sliding ? 0.04 : 0.32);
+      leg.rotation.x = this.isTitle ? Math.sin(this.time * 1.4 + index * Math.PI) * 0.012 :
+        Math.sin(this.time * 13 + index * Math.PI) * (state.sliding ? 0.04 : 0.32);
     });
     this.monsterLimbs.forEach(({ limb, phase }) => {
       limb.rotation.x = Math.sin(this.time * (this.isTitle ? 1.7 : 6.5) + phase) * (this.isTitle ? 0.045 : 0.14);
       limb.rotation.z = Math.cos(this.time * (this.isTitle ? 1.2 : 4.2) + phase) * (this.isTitle ? 0.025 : 0.08);
     });
     this.player.visible = true;
-    this.monster.visible = true;
+    const revealMonster = this.isTitle || state.mode === "qte" || state.jumpscareTimer > 0;
+    this.monster.visible = revealMonster;
     this.titleStage.visible = this.isTitle;
     if (this.isTitle) {
       this.player.position.set(-1.02 + Math.sin(this.time * 1.1) * 0.035, -0.04 + Math.sin(this.time * 1.25) * 0.015, 0.35);
       this.player.rotation.y = Math.PI;
-      this.monster.position.set(1.38 + Math.sin(this.time * 0.9) * 0.04, 0.05, 5.3);
+      this.monster.position.set(1.05 + Math.sin(this.time * 0.9) * 0.04, 0.05, 6.3);
       this.camera.position.set(-0.05 + Math.sin(this.time * 0.65) * 0.045, 1.58 + Math.cos(this.time * 0.9) * 0.025, -1.52);
       this.camera.lookAt(0.38, 1.4, 2.4);
     } else {
       this.player.position.set(this.playerX, this.playerY, state.distance);
       this.player.rotation.y = 0;
-      this.monster.position.set(this.playerX * 0.76 + Math.sin(this.time * 2.2) * 0.35, Math.abs(Math.sin(this.time * 7)) * 0.08, state.distance - state.monsterDistance);
+      const revealZ = state.mode === "qte" || state.jumpscareTimer > 0;
+      this.monster.position.set(
+        this.playerX + (revealZ ? (this.playerX < 0.1 ? 1.35 : -1.35) : Math.sin(this.time * 2.2) * 0.35),
+        Math.abs(Math.sin(this.time * 7)) * 0.08,
+        state.distance - (revealZ ? 2.3 : Math.max(8.8, state.monsterDistance + 3.4))
+      );
       this.camera.position.set(this.playerX * 0.55 + Math.sin(this.time * 5.2) * state.shake, 3.45 + this.playerY * 0.22 + Math.sin(this.time * 8) * (0.04 + state.shake), state.distance - 6.4);
       this.camera.lookAt(this.playerX * 0.25, 1.38 + this.playerY * 0.12, state.distance + 11);
     }
-    this.monster.rotation.y = (this.isTitle ? Math.PI : 0) + Math.sin(this.time * 1.4) * 0.16;
+    this.monster.rotation.y = (this.isTitle ? Math.PI : state.mode === "qte" || state.jumpscareTimer > 0 ? Math.PI : 0) + Math.sin(this.time * 1.4) * 0.16;
     this.monsterGlow.intensity = 0.12 + (state.danger || 0) * 0.14;
     const lowSanity = Math.max(0, (40 - state.san) / 40);
     this.camera.rotation.z += Math.sin(this.time * 2.8) * lowSanity * 0.035;
@@ -1852,14 +1928,15 @@ export class World {
     this.camera.updateProjectionMatrix();
     const torchSway = state.sliding ? 0.7 : 1;
     if (this.isTitle) {
-      this.flashlight.position.set(this.player.position.x - 0.63, 0.68, this.player.position.z + 0.02);
-      this.flashlightTarget.position.set(this.player.position.x - 0.82, 0.98, -9);
+      const lookAround = Math.sin(this.time * 1.7) * 0.52;
+      this.flashlight.position.set(this.player.position.x - 0.63 + lookAround * 0.3, 0.68, this.player.position.z + 0.02);
+      this.flashlightTarget.position.set(this.player.position.x - 0.82 + lookAround * 4.5, 0.98, -9);
     } else {
       this.flashlight.position.set(this.playerX + 0.32 + Math.sin(this.time * 8) * 0.04, 1.28 * torchSway + this.playerY, state.distance + 0.4);
       this.flashlightTarget.position.set(this.playerX + Math.sin(this.time * 4.5) * 0.28, 1 + Math.cos(this.time * 5.4) * 0.13, state.distance + 22);
     }
     const sanityFlicker = state.san < 38 && Math.sin(this.time * 21) > 0.84 ? 0.37 : 1;
-    this.flashlight.intensity = (state.flashlightIntensity || 54) * sanityFlicker + this.strobe * 95;
+    this.flashlight.intensity = (state.flashlightIntensity || 78) * sanityFlicker + this.strobe * 95;
     this.playerFill.position.set(
       this.isTitle ? this.player.position.x + 0.12 : this.playerX,
       this.isTitle ? 1.62 : 1.7 + this.playerY,
@@ -1878,7 +1955,7 @@ export class World {
       1.8 + this.monster.position.y,
       this.monster.position.z + (this.isTitle ? -0.42 : 0.36)
     );
-    this.monsterFill.intensity = this.isTitle || !this.blackout ? 1.8 : 0.45;
+    this.monsterFill.intensity = this.isTitle ? 0.68 : !this.blackout ? 0.9 : 0.35;
     this.monsterRim.position.set(
       this.monster.position.x + 0.42,
       2.5 + this.monster.position.y,
@@ -1930,7 +2007,6 @@ export class World {
     }
     for (const entry of this.obstaclePool) {
       if (!entry.active) continue;
-      if (entry.kind === "zombie") entry.z -= dt * 1.8;
       entry.root.position.z = entry.z;
       const activeMesh = entry.meshes[entry.kind];
       if (activeMesh && entry.kind === "noose") activeMesh.rotation.z = Math.sin(this.time * 2.8 + entry.z) * 0.08;
@@ -1939,6 +2015,12 @@ export class World {
     for (const entry of this.pickupPool) {
       if (!entry.active) continue;
       entry.mesh.rotation.y += dt * 1.8;
+      entry.halo.rotation.y -= dt * 0.5;
+      entry.halo.children.forEach(child => {
+        child.material.opacity = child.geometry.type === "CircleGeometry"
+          ? 0.08 + (Math.sin(this.time * 4 + entry.z) + 1) * 0.06
+          : 0.62 + (Math.sin(this.time * 4 + entry.z) + 1) * 0.16;
+      });
       if (entry.variants.talisman.visible) entry.variants.talisman.userData.ring.rotation.z += dt * 2.4;
       entry.mesh.position.y = 1.08 + Math.sin(this.time * 3 + entry.z) * 0.12;
     }
