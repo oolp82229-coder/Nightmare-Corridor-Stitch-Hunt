@@ -1,15 +1,16 @@
-import { AudioManager } from "./audioManager.js?v=6";
-import { CONFIG } from "./config.js?v=6";
-import { Game } from "./game.js?v=6";
-import { InputManager } from "./input.js?v=6";
-import { Locale } from "./locale.js?v=6";
-import { Storage } from "./storage.js?v=6";
-import { GameUI } from "./ui.js?v=6";
-import { World } from "./world.js?v=6";
+import { AudioManager } from "./audioManager.js?v=7";
+import { CONFIG } from "./config.js?v=7";
+import { Game } from "./game.js?v=7";
+import { InputManager } from "./input.js?v=7";
+import { Locale } from "./locale.js?v=7";
+import { Storage } from "./storage.js?v=7";
+import { GameUI } from "./ui.js?v=7";
+import { World } from "./world.js?v=7";
 
 const storage = new Storage();
 const locale = new Locale(storage.data.language || "en");
 const world = new World(document.querySelector("#world"), storage.data.settings.graphicsMode);
+world.setPerspective(storage.data.settings.firstPerson);
 const audio = new AudioManager(storage.data.settings);
 let game;
 const ui = new GameUI(locale, storage, {
@@ -39,6 +40,7 @@ const ui = new GameUI(locale, storage, {
     ui.updateSettings(storage.data.settings);
     audio.setVolumes(storage.data.settings.bgmVolume, storage.data.settings.sfxVolume);
     world.setQuality(storage.data.settings.graphicsMode);
+    world.setPerspective(storage.data.settings.firstPerson);
     if (patch.touchSens) input.settings = storage.data.settings;
     if (patch.vibration && navigator.vibrate) navigator.vibrate(12);
   },
