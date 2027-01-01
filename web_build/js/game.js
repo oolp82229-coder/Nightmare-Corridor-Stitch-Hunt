@@ -73,7 +73,7 @@ export class Game {
       monsterDistance: 5.4,
       danger: 0,
       strobeFlash: 0,
-      flashlightIntensity: 54,
+      flashlightIntensity: 74,
       shake: 0,
       adrenaline: 1,
       buffStrobeRange: 0,
@@ -120,7 +120,7 @@ export class Game {
     this.state.maxHp = config.hp;
     this.state.hp = config.hp;
     this.state.speed = config.baseSpeed;
-    this.state.flashlightIntensity = this.difficulty === "easy" ? 64 : this.difficulty === "hard" ? 39 : 54;
+    this.state.flashlightIntensity = this.difficulty === "easy" ? 78 : this.difficulty === "hard" ? 62 : 74;
     this.qteUses = this.difficulty === "hard" ? 0 : 2;
     this.accumulator = 0;
     this.nextPortal = CONFIG.firstPortal;
@@ -337,7 +337,7 @@ export class Game {
     const safeLane = lanes.find(lane => lane !== locked) ?? 1;
     const blockedCount = locked >= 0 ? 1 : (Math.random() < Math.min(0.86, 0.46 + this.waveCount / 70) ? 2 : 1);
     const available = lanes.filter(lane => lane !== safeLane && lane !== locked).slice(0, blockedCount);
-    const obstacleKinds = ["guillotine", "noose", "pit", "zombie", "barricade"];
+    const obstacleKinds = ["barricade", "noose", "zombie"];
     for (const lane of available) {
       const kind = obstacleKinds[Math.floor(Math.random() * obstacleKinds.length)];
       const entry = this.world.spawnObstacle(kind, lane, z);
@@ -560,8 +560,8 @@ export class Game {
           this.state.score += 60 * this.multiplier();
           this.ui.showToast(this.locale.t("near_miss"), "#d79aff");
         } else {
-          const avoided = obstacle.kind === "pit" || obstacle.kind === "zombie" ? this.state.playerY > 0.55 :
-            obstacle.kind === "guillotine" || obstacle.kind === "noose" ? this.state.sliding : false;
+          const avoided = obstacle.kind === "barricade" ? this.state.playerY > 0.55 :
+                obstacle.kind === "noose" ? this.state.sliding : false;
           obstacle.active = false;
           this.world.releaseObstacle(obstacle);
           if (!avoided && this.state.invulnerable <= 0) {

@@ -1,5 +1,5 @@
 export const CONFIG = Object.freeze({
-  lanes: [-2.4, 0, 2.4],
+  lanes: [-2.2, 0, 2.2],
   corridorWidth: 9.2,
   segmentLength: 12,
   segmentCount: 9,
