@@ -44,11 +44,12 @@ button { color: inherit; }
 #flash { z-index: 3; background: #ecf8ff; opacity: 0; transition: opacity .08s linear; }
 .screen { position: absolute; z-index: 5; inset: 0; display: flex; align-items: center; justify-content: center; padding: calc(20px + var(--safe-top)) 20px calc(18px + var(--safe-bottom)); }
 .hidden { display: none !important; }
-.title-screen { justify-content: space-between; gap: clamp(24px, 6vw, 104px); padding-inline: clamp(22px, 8vw, 140px); background: linear-gradient(90deg, rgba(4, 6, 10, .78), rgba(4, 6, 10, .18) 57%, rgba(4, 6, 10, .2)); }
+.title-screen { justify-content: space-between; gap: clamp(24px, 6vw, 104px); padding-inline: clamp(22px, 8vw, 140px); background: linear-gradient(90deg, rgba(4, 6, 10, .84), rgba(4, 6, 10, .25) 53%, rgba(4, 6, 10, .38)), linear-gradient(0deg, #04050980, transparent 35%); }
 .title-copy { width: min(58%, 700px); align-self: center; padding-bottom: 4vh; text-shadow: 0 4px 24px #000; }
 .kicker, .eyebrow { margin: 0; color: #e48d91; font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 600; letter-spacing: .22em; line-height: 1.45; }
-.title-copy h1 { max-width: 760px; margin: 15px 0 12px; color: #f0eee9; font-size: clamp(48px, 7.25vw, 106px); font-weight: 800; letter-spacing: -.025em; line-height: .85; text-wrap: balance; white-space: pre-line; }
-.title-copy h1 em { color: #ce4a51; font-style: normal; }
+.title-copy h1 { max-width: 760px; margin: 15px 0 12px; color: #f3efe6; background: linear-gradient(180deg, #fff8e9 4%, #d7d0c3 42%, #8c8580 55%, #f5e1c0 70%, #8e3f42 100%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 1px #160c0c) drop-shadow(0 9px 18px #000); font-size: clamp(48px, 7.25vw, 106px); font-weight: 900; letter-spacing: -.035em; line-height: .85; text-wrap: balance; white-space: pre-line; }
+.title-copy h1 em { color: #ce4a51; background: linear-gradient(180deg, #ffdbd2 0%, #a9303b 46%, #5f1721 62%, #e17a69 90%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-style: normal; }
+html[lang="zh-TW"] .title-copy h1 { max-width: none; font-size: clamp(24px, 4.2vw, 54px); letter-spacing: 0; white-space: nowrap; }
 .subtitle { margin: 0; color: #b6b8bf; font-family: "IBM Plex Mono", monospace; font-size: clamp(10px, 1.1vw, 13px); letter-spacing: .07em; text-transform: uppercase; }
 .title-record { display: flex; align-items: baseline; gap: 9px; margin-top: 40px; color: #9ea6b1; font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: .12em; }
 .title-record strong { color: #e3c88a; font-size: 19px; }
