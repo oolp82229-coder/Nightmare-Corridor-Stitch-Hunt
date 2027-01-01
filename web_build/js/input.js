@@ -1,4 +1,4 @@
-import { CONFIG } from "./config.js?v=4";
+import { CONFIG } from "./config.js?v=6";
 
 const THRESHOLD = { low: 44, medium: 30, high: 19 };
 

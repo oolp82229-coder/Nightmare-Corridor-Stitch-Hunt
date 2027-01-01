@@ -1,11 +1,11 @@
-import { AudioManager } from "./audioManager.js?v=4";
-import { CONFIG } from "./config.js?v=4";
-import { Game } from "./game.js?v=4";
-import { InputManager } from "./input.js?v=4";
-import { Locale } from "./locale.js?v=4";
-import { Storage } from "./storage.js?v=4";
-import { GameUI } from "./ui.js?v=4";
-import { World } from "./world.js?v=4";
+import { AudioManager } from "./audioManager.js?v=6";
+import { CONFIG } from "./config.js?v=6";
+import { Game } from "./game.js?v=6";
+import { InputManager } from "./input.js?v=6";
+import { Locale } from "./locale.js?v=6";
+import { Storage } from "./storage.js?v=6";
+import { GameUI } from "./ui.js?v=6";
+import { World } from "./world.js?v=6";
 
 const storage = new Storage();
 const locale = new Locale(storage.data.language || "en");

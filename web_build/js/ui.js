@@ -1,4 +1,4 @@
-import { CONFIG, NPC_RECORDS } from "./config.js?v=4";
+import { CONFIG, NPC_RECORDS } from "./config.js?v=6";
 
 const $ = selector => document.querySelector(selector);
 
