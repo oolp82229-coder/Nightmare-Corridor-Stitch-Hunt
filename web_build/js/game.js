@@ -106,6 +106,7 @@ export class Game {
     this.audio.play("ui");
   }
   async start() {
+    this.ui.clearNotifications();
     await this.audio.unlock();
     this.audio.setTrack("game", 1.15);
     this.audio.play("impact", 0.36);

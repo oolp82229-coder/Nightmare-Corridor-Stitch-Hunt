@@ -10,7 +10,6 @@ export class InputManager {
     this.qte = false;
     this.pointer = null;
     this.lastTouchAt = 0;
-    this.lastFired = null;
     this.clock = 0;
     this.bound = [];
     this.install();
@@ -35,11 +34,11 @@ export class InputManager {
       if (event.target.closest("button, input, select, [data-ui]")) return;
       if (this.qte) {
         this.push("qte_tap");
-        this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, anchorX: event.clientX, anchorY: event.clientY, fired: false };
+        this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, anchorX: event.clientX, anchorY: event.clientY };
         return;
       }
       if (!this.enabled || this.pointer) return;
-      this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, anchorX: event.clientX, anchorY: event.clientY, fired: false };
+      this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, anchorX: event.clientX, anchorY: event.clientY };
       try { event.target.setPointerCapture(event.pointerId); } catch { /* The browser may already own the pointer. */ }
     };
     const move = event => {
@@ -63,14 +62,13 @@ export class InputManager {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return;
       const action = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "jump" : "slide");
       this.push(action);
-      this.lastFired = action;
       // Re-anchor after every swipe so a continuous finger drag can issue immediate lane/action chains.
       p.anchorX = p.x;
       p.anchorY = p.y;
     };
     const up = event => {
       if (!this.pointer || this.pointer.id !== event.pointerId) return;
-      if (!this.qte && this.enabled && !this.lastFired) {
+      if (!this.qte && this.enabled) {
         const dx = event.clientX - this.pointer.anchorX;
         const dy = event.clientY - this.pointer.anchorY;
         const threshold = (THRESHOLD[this.settings.touchSens] || THRESHOLD.medium) * 0.68;
@@ -79,9 +77,8 @@ export class InputManager {
         }
       }
       this.pointer = null;
-      this.lastFired = null;
     };
-    const cancel = () => { this.pointer = null; this.lastFired = null; };
+    const cancel = () => { this.pointer = null; };
     window.addEventListener("keydown", keydown, { passive: false });
     window.addEventListener("pointerdown", down, { passive: true });
     window.addEventListener("pointermove", move, { passive: true });
@@ -90,6 +87,7 @@ export class InputManager {
     document.querySelectorAll("[data-action]").forEach(button => {
       button.addEventListener("pointerdown", event => {
         event.preventDefault();
+        event.stopPropagation();
         if (button.dataset.action === "qte_tap") this.push("qte_tap");
         else this.push(button.dataset.action);
       });
@@ -119,7 +117,6 @@ export class InputManager {
   reset() {
     this.queue.length = 0;
     this.pointer = null;
-    this.lastFired = null;
     this.clock = 0;
   }
   dispose() {
