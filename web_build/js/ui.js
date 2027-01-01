@@ -1,4 +1,4 @@
-import { CONFIG, NPC_RECORDS } from "./config.js";
+import { CONFIG, NPC_RECORDS } from "./config.js?v=4";
 
 const $ = selector => document.querySelector(selector);
 
@@ -275,7 +275,9 @@ export class GameUI {
     if (obstacleHint) {
       const cue = obstacleHint.fake ? "obstacle_fake" : ({
         barricade: "obstacle_jump",
+        guillotine: "obstacle_slide",
         noose: "obstacle_slide",
+        pit: "obstacle_jump",
         zombie: "obstacle_dodge",
         bloodhand: "obstacle_dodge"
       }[obstacleHint.kind] || "obstacle_dodge");

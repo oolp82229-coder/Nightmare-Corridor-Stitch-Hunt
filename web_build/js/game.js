@@ -1,4 +1,4 @@
-import { CONFIG } from "./config.js";
+import { CONFIG } from "./config.js?v=4";
 
 const rand = (min, max) => min + Math.random() * (max - min);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -121,7 +121,7 @@ export class Game {
     this.state.maxHp = config.hp;
     this.state.hp = config.hp;
     this.state.speed = config.baseSpeed;
-    this.state.flashlightIntensity = this.difficulty === "easy" ? 78 : this.difficulty === "hard" ? 62 : 74;
+    this.state.flashlightIntensity = this.difficulty === "easy" ? 92 : this.difficulty === "hard" ? 84 : 88;
     this.qteUses = this.difficulty === "hard" ? 0 : 2;
     this.accumulator = 0;
     this.nextPortal = CONFIG.firstPortal;
@@ -337,9 +337,9 @@ export class Game {
     let safeLane = (this.waveCount + this.biomeIndex) % CONFIG.lanes.length;
     if (safeLane === locked) safeLane = (safeLane + 1) % CONFIG.lanes.length;
     const blockedCount = locked >= 0 || this.difficulty === "easy" ? 1 :
-      this.difficulty === "hard" ? (this.waveCount % 4 === 0 ? 1 : 2) :
-        (this.waveCount % 2 === 0 ? 2 : 1);
-    const obstacleKinds = ["barricade", "noose", "zombie"];
+      this.difficulty === "hard" ? (this.waveCount % 3 === 0 ? 2 : 1) :
+        (this.waveCount % 5 === 0 ? 2 : 1);
+    const obstacleKinds = ["barricade", "guillotine", "noose", "pit", "zombie"];
     const kind = obstacleKinds[(this.waveCount - 1 + this.biomeIndex) % obstacleKinds.length];
     const available = CONFIG.lanes.map((_, lane) => lane)
       .filter(lane => lane !== safeLane && lane !== locked)
@@ -379,7 +379,7 @@ export class Game {
       while (hazardZ < eventEnd) {
         const hands = this.world.spawnObstacle("bloodhand", this.state.eventLane, hazardZ);
         if (hands) this.obstacles.push(hands);
-        hazardZ += 9;
+        hazardZ += 24;
       }
     }
     this.world.setBlackout(this.state.event === "blackout");
@@ -567,8 +567,8 @@ export class Game {
           this.state.score += 60 * this.multiplier();
           this.ui.showToast(this.locale.t("near_miss"), "#d79aff");
         } else {
-          const avoided = obstacle.kind === "barricade" ? this.state.playerY > 0.55 :
-                obstacle.kind === "noose" ? this.state.sliding : false;
+          const avoided = ["barricade", "pit"].includes(obstacle.kind) ? this.state.playerY > 0.55 :
+            ["guillotine", "noose"].includes(obstacle.kind) ? this.state.sliding : false;
           obstacle.active = false;
           this.world.releaseObstacle(obstacle);
           if (!avoided && this.state.invulnerable <= 0) {

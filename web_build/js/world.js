@@ -3,7 +3,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { CONFIG } from "./config.js";
+import { CONFIG } from "./config.js?v=4";
 
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 const shared = {};
@@ -235,7 +235,7 @@ export class World {
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.24;
+    this.renderer.toneMappingExposure = 1.58;
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
@@ -274,12 +274,12 @@ export class World {
   }
 
   buildLighting() {
-    this.ambient = new THREE.HemisphereLight(0x9aafc4, 0x26202a, 1.6);
+    this.ambient = new THREE.HemisphereLight(0xc3d8e8, 0x403941, 2.15);
     this.scene.add(this.ambient);
-    this.keyLight = new THREE.DirectionalLight(0xc0d9eb, 1.8);
+    this.keyLight = new THREE.DirectionalLight(0xd4e7f2, 2.35);
     this.keyLight.position.set(-4, 7, -1);
     this.scene.add(this.keyLight);
-    this.flashlight = new THREE.SpotLight(0xf0f6ff, 78, 64, Math.PI / 5.2, 0.5, 1.1);
+    this.flashlight = new THREE.SpotLight(0xf0f6ff, 92, 68, Math.PI / 4.8, 0.5, 1.1);
     this.flashlight.position.set(0.32, 1.2, 0.45);
     this.flashlight.target = this.flashlightTarget;
     this.flashlight.castShadow = true;
@@ -317,7 +317,7 @@ export class World {
       const bulb = new THREE.Mesh(boxGeometry(0.86, 0.035, 0.18), new THREE.MeshBasicMaterial({ color: 0xc3e6ee }));
       bulb.position.y = 5.1;
       fixture.add(bulb);
-      const light = new THREE.PointLight(0xc3e6ee, 3.2, 21, 1.6);
+      const light = new THREE.PointLight(0xc3e6ee, 4.8, 27, 1.6);
       light.position.set(0, 4.95, 4 + i * 19);
       fixture.position.z = 4 + i * 19;
       this.scene.add(light);
@@ -326,16 +326,16 @@ export class World {
     }
     this.ambientFlash = new THREE.PointLight(0xa6e8ff, 0, 19, 1.3);
     this.scene.add(this.ambientFlash);
-    this.playerFill = new THREE.PointLight(0xb9d8ed, 1.8, 8, 1.6);
+    this.playerFill = new THREE.PointLight(0xc7e4f2, 3.1, 10, 1.45);
     this.playerFill.userData.noShadow = true;
     this.scene.add(this.playerFill);
-    this.playerRim = new THREE.PointLight(0x9bc7e4, 1.8, 6, 1.7);
+    this.playerRim = new THREE.PointLight(0xa6d7f0, 2.35, 7, 1.55);
     this.playerRim.userData.noShadow = true;
     this.scene.add(this.playerRim);
-    this.monsterFill = new THREE.PointLight(0xa6c9df, 1.8, 9, 1.8);
+    this.monsterFill = new THREE.PointLight(0xb3cad8, 1.25, 9, 1.8);
     this.monsterFill.userData.noShadow = true;
     this.scene.add(this.monsterFill);
-    this.monsterRim = new THREE.PointLight(0x789dbd, 1.8, 7, 1.8);
+    this.monsterRim = new THREE.PointLight(0x91b6d2, 2.15, 8, 1.7);
     this.monsterRim.userData.noShadow = true;
     this.scene.add(this.monsterRim);
   }
@@ -1274,12 +1274,12 @@ export class World {
     const lampLens = new THREE.Mesh(boxGeometry(0.9, 0.04, 0.2), new THREE.MeshBasicMaterial({ color: 0x9fcddd }));
     lampLens.position.set(-0.95, 5.04, 6.7);
     this.titleStage.add(lampLens);
-    const coldLamp = new THREE.SpotLight(0xa6d7ef, 26, 16, Math.PI / 3, 0.64, 1.2);
+    const coldLamp = new THREE.SpotLight(0xc2e8fa, 42, 19, Math.PI / 3, 0.64, 1.2);
     coldLamp.position.set(-0.95, 5, 6.4);
     coldLamp.target.position.set(-0.7, 0, 2.2);
     this.titleStage.add(coldLamp, coldLamp.target);
     this.titleLamp = coldLamp;
-    const doorGlow = new THREE.PointLight(0x991525, 4, 8, 1.7);
+    const doorGlow = new THREE.PointLight(0x991525, 2.2, 7, 1.7);
     doorGlow.position.set(1.3, 3.2, 6.1);
     this.titleStage.add(doorGlow);
     this.titleStage.visible = true;
@@ -1530,8 +1530,8 @@ export class World {
           wire.castShadow = true;
         }
       }
-      if (kind === "barricade") addCue(group, "↑", 1.55);
-      else if (kind === "noose") addCue(group, "↓", 2.12);
+      if (kind === "barricade" || kind === "pit") addCue(group, "↑", kind === "pit" ? 1.25 : 1.55);
+      else if (kind === "guillotine" || kind === "noose") addCue(group, "↓", 2.12);
       else if (kind === "zombie") addCue(group, "↔", 3.05);
       else if (kind === "bloodhand") addCue(group, "↔", 2.8);
       variants[kind] = group;
@@ -1798,7 +1798,7 @@ export class World {
     this.composer?.setPixelRatio(this.renderer.getPixelRatio());
     this.composer?.setSize(window.innerWidth, window.innerHeight);
     this.bloomPass?.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.toneMappingExposure = mode === "cinematic" ? 1.24 : 1.08;
+    this.renderer.toneMappingExposure = mode === "cinematic" ? 1.58 : 1.38;
     this.renderer.setClearColor(mode === "cinematic" ? 0x08090d : 0x06070a);
     this.refreshQuality(mode);
   }
@@ -1821,7 +1821,8 @@ export class World {
     this.laneMat.color.set(biome.accent);
     this.scene.fog.color.setHex(biome.fog);
     this.scene.background.setHex(biome.fog);
-    this.ambient.color.set(biome.lamp);
+    this.ambient.color.setHex(0xc3d8e8);
+    this.ambient.groundColor.setHex(0x403941);
     this.flashlight.color.set(this.biomeIndex === 3 ? 0xb9ffd7 : this.biomeIndex === 4 ? 0xffc19b : 0xdcecff);
     this.lamps.forEach((lamp, index) => {
       lamp.light.color.set(index === 1 ? 0xff394a : biome.lamp);
@@ -1919,7 +1920,7 @@ export class World {
     this.playerX += (state.playerX - this.playerX) * Math.min(1, dt * (state.adrenaline ? 30 : this.difficulty.laneSpeed));
     this.playerY = state.playerY;
     this.strobe = Math.max(0, state.strobeFlash - dt * 2.1);
-    this.scene.fog.density = this.blackout ? this.difficulty.fog * 1.55 : this.difficulty.fog * (1 + (100 - state.san) / 100 * 0.22);
+    this.scene.fog.density = this.blackout ? this.difficulty.fog * 1.3 : this.difficulty.fog * (1 + (100 - state.san) / 100 * 0.16);
     const segmentOffset = state.distance % CONFIG.segmentLength;
     this.segments.forEach((segment, index) => {
       segment.group.position.z = state.distance - segmentOffset + (index - 2) * CONFIG.segmentLength;
@@ -1996,26 +1997,26 @@ export class World {
       this.isTitle ? 1.62 : 1.7 + this.playerY,
       this.isTitle ? 0.12 : state.distance + 0.9
     );
-    this.playerFill.intensity = this.isTitle || !this.blackout ? 1.8 : 0.45;
+    this.playerFill.intensity = this.isTitle || !this.blackout ? 3.1 : 0.9;
     this.playerFill.visible = true;
     this.playerRim.position.set(
       this.isTitle ? this.player.position.x + 0.2 : this.playerX + 0.24,
       1.7 + this.playerY,
       this.isTitle ? this.player.position.z + 0.42 : state.distance + 0.32
     );
-    this.playerRim.intensity = this.isTitle || !this.blackout ? 1.8 : 0.35;
+    this.playerRim.intensity = this.isTitle || !this.blackout ? 2.35 : 0.8;
     this.monsterFill.position.set(
       this.monster.position.x - 0.25,
       1.8 + this.monster.position.y,
       this.monster.position.z + (this.isTitle ? -0.42 : 0.36)
     );
-    this.monsterFill.intensity = this.isTitle ? 0.68 : !this.blackout ? 0.9 : 0.35;
+    this.monsterFill.intensity = this.isTitle ? 0.9 : !this.blackout ? 1.25 : 0.65;
     this.monsterRim.position.set(
       this.monster.position.x + 0.42,
       2.5 + this.monster.position.y,
       this.monster.position.z + (this.isTitle ? 0.55 : -0.45)
     );
-    this.monsterRim.intensity = this.isTitle ? 1.8 : (this.blackout ? 0.35 : 1.2);
+    this.monsterRim.intensity = this.isTitle ? 2.15 : (this.blackout ? 0.7 : 1.8);
     for (const mote of this.dustMotes) {
       mote.position.set(
         this.playerX + mote.userData.baseX + Math.sin(this.time * 0.7 + mote.userData.phase) * 0.3,
@@ -2050,7 +2051,7 @@ export class World {
       let flicker = wave > 0.78 ? 0.16 : wave > 0.62 ? 1.36 : wave > 0.48 ? 0.61 : 1;
       if (this.biomeIndex === 5 && index === 1) flicker = 0.42 + Math.sin(this.time * 8.5) * 0.45;
       if (this.blackout) flicker = Math.sin(this.time * 39 + lamp.phase) > 0.96 ? 0.35 : 0.018;
-      lamp.light.intensity = (2.1 * flicker + this.strobe * 2.4);
+      lamp.light.intensity = (4.4 * flicker + this.strobe * 2.4);
       lamp.bulb.material.color.set(this.blackout ? 0x1a232b : CONFIG.biomes[this.biomeIndex].lamp);
     });
     this.rift.visible = state.riftVisible === true;
