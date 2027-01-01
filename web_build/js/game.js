@@ -252,7 +252,7 @@ export class Game {
       this.state.score += CONFIG.qteScore * CONFIG.difficulties[this.difficulty].scoreMultiplier * this.state.buffScoreMultiplier;
       this.state.san = clamp(this.state.san + 18, 0, CONFIG.sanMax);
       this.state.invulnerable = 1.6;
-        this.monsterStunTimer = 4.6;
+      this.monsterStunTimer = 4.6;
       this.state.monsterDistance = Math.max(this.state.monsterDistance, 5);
       this.world.clearAhead(this.state.distance, 15);
       this.ui.showToast(this.locale.t("qte_success"), "#ffe274");
@@ -333,19 +333,25 @@ export class Game {
   }
   spawnWave(z) {
     this.waveCount += 1;
-    const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
     const locked = this.state.event === "bloodhand" ? this.state.eventLane : -1;
-    const safeLane = lanes.find(lane => lane !== locked) ?? 1;
-    const blockedCount = locked >= 0 ? 1 : (Math.random() < Math.min(0.86, 0.46 + this.waveCount / 70) ? 2 : 1);
-    const available = lanes.filter(lane => lane !== safeLane && lane !== locked).slice(0, blockedCount);
+    let safeLane = (this.waveCount + this.biomeIndex) % CONFIG.lanes.length;
+    if (safeLane === locked) safeLane = (safeLane + 1) % CONFIG.lanes.length;
+    const blockedCount = locked >= 0 || this.difficulty === "easy" ? 1 :
+      this.difficulty === "hard" ? (this.waveCount % 4 === 0 ? 1 : 2) :
+        (this.waveCount % 2 === 0 ? 2 : 1);
     const obstacleKinds = ["barricade", "noose", "zombie"];
+    const kind = obstacleKinds[(this.waveCount - 1 + this.biomeIndex) % obstacleKinds.length];
+    const available = CONFIG.lanes.map((_, lane) => lane)
+      .filter(lane => lane !== safeLane && lane !== locked)
+      .slice(0, blockedCount);
     for (const lane of available) {
-      const kind = obstacleKinds[Math.floor(Math.random() * obstacleKinds.length)];
       const entry = this.world.spawnObstacle(kind, lane, z);
       if (entry) this.obstacles.push(entry);
     }
-    if (this.state.san < 60 && Math.random() < Math.min(0.7, 0.26 + (60 - this.state.san) / 100)) {
-      const fake = this.world.spawnObstacle(obstacleKinds[Math.floor(Math.random() * obstacleKinds.length)], safeLane, z, true);
+    const fakeChance = Math.min(0.85, (0.28 + (1 - this.state.san / 60) * 0.42) *
+      CONFIG.difficulties[this.difficulty].fakeObstacleMultiplier);
+    if (this.state.san < 60 && Math.random() < fakeChance) {
+      const fake = this.world.spawnObstacle(kind, safeLane, z, true);
       if (fake) this.obstacles.push(fake);
     }
     if (this.waveCount % 7 === 3) {
