@@ -109,7 +109,7 @@ export class Storage {
     this.data.bestScore = Math.max(this.data.bestScore, Math.floor(score));
     this.data.bestDistance = Math.max(this.data.bestDistance, Math.floor(distance));
     this.data.leaderboard.push({
-      name: character === "female" ? "CLAIRE (YOU)" : "LEON (YOU)",
+      name: character === "female" ? "SU WAN (YOU)" : "LIN MO (YOU)",
       difficulty,
       score: Math.floor(score),
       distance: Math.floor(distance),

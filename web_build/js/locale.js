@@ -1,5 +1,7 @@
 const EN = {
-  title_kicker: "A NIGHTMARE YOU CAN'T OUTRUN", title: "NIGHTMARE CORRIDOR:\nSTITCH HUNT", subtitle: "Don't look back. It learned your footsteps.",
+  title_kicker: "A NIGHTMARE YOU CAN'T OUTRUN", title: "NIGHTMARE CORRIDOR: STITCH HUNT", subtitle: "Don't look back. It learned your footsteps.",
+  male_character: "LIN MO", male_role: "INVESTIGATOR", female_character: "SU WAN", female_role: "SURVIVOR",
+  sfx_short: "SFX", on_short: "ON", off_short: "OFF",
   personal_best: "PERSONAL BEST", language: "LANGUAGE", survivor: "SURVIVOR", difficulty: "DIFFICULTY",
   easy: "EASY", normal: "NORMAL", hard: "HARD", start: "START GAME", settings: "SETTINGS", leaderboard: "LEADERBOARD", archives: "HORROR ARCHIVES",
   controls_hint: "A/D or ←/→ move · W/↑ jump · S/↓ slide · Space strobe · swipe to move",
@@ -25,8 +27,8 @@ const EN = {
   buff_bloodpact: "BLOOD PACT", buff_bloodpact_desc: "Gain a permanent score multiplier and recharge 25% of the strobe cell.",
   buff_secondwind: "SECOND WIND", buff_secondwind_desc: "Recover one life, or gain a six-second ward at full health.",
   lore_01_title: "01 · THE FLESH AMALGAM", lore_01_body: "Subject 09 is a predator stitched from nine missing test subjects. High-voltage light drives it back—but never for long.",
-  lore_02_title: "02 · LEON'S FIELD DOSSIER", lore_02_body: "Former anomaly investigator. He entered the sub-morgue three weeks ago and found a corridor that folds back on itself.",
-  lore_03_title: "03 · CLAIRE'S LAST ENTRY", lore_03_body: "“My sister calls from beneath the mirror floor. Each time I look down, my reflection has grown another hand.”",
+  lore_02_title: "02 · LIN MO'S FIELD DOSSIER", lore_02_body: "Former anomaly investigator. He entered the sub-morgue three weeks ago and found a corridor that folds back on itself.",
+  lore_03_title: "03 · SU WAN'S LAST ENTRY", lore_03_body: "“My sister calls from beneath the mirror floor. Each time I look down, my reflection has grown another hand.”",
   lore_04_title: "04 · DOLLS & REFLECTIONS", lore_04_body: "Porcelain eyes follow every heartbeat. When sanity fails, false obstacles flicker into the real path.",
   lore_05_title: "05 · COLD STORAGE / DEEP SEA", lore_05_body: "Corrosive growth spread through the morgue. Far below, the bio-lab's specimen tanks broke during a blackout.",
   lore_06_title: "06 · THE CHAPEL PRAYER", lore_06_body: "“This is no hallway. It eats memories. Every rift brings you closer to escape—or to becoming the next stitch.”",
@@ -35,6 +37,8 @@ const EN = {
 
 const ZH = {
   title_kicker: "一場無法逃離的夢魘", title: "噩夢迴廊：縫合追獵", subtitle: "別回頭。牠已記住你的腳步。",
+  male_character: "林默", male_role: "調查員", female_character: "蘇晚", female_role: "倖存者",
+  sfx_short: "音效", on_short: "開", off_short: "關",
   personal_best: "個人最佳", language: "語言", survivor: "倖存者", difficulty: "難度", easy: "簡單", normal: "普通", hard: "困難",
   start: "開始遊戲", settings: "系統設定", leaderboard: "逃亡排行", archives: "恐怖檔案", controls_hint: "A/D 或 ←/→ 換道 · W/↑ 跳躍 · S/↓ 滑鏟 · 空白鍵爆閃 · 滑動操作",
   score: "分數", distance: "距離", best: "最高", sanity: "理智 SAN", battery: "爆閃電池", resume: "繼續逃亡", back_title: "回到主選單",
@@ -67,6 +71,8 @@ const ZH = {
 
 const JA = {
   title_kicker: "逃げきれない悪夢", title: "ナイトメア・コリドー：スティッチ・ハント", subtitle: "振り返るな。足音を覚えられた。",
+  male_character: "リン・モー", male_role: "調査員", female_character: "スー・ワン", female_role: "生存者",
+  sfx_short: "効果音", on_short: "入", off_short: "切",
   personal_best: "自己ベスト", language: "言語", survivor: "生存者", difficulty: "難易度", easy: "イージー", normal: "ノーマル", hard: "ハード",
   start: "ゲーム開始", settings: "システム設定", leaderboard: "脱出ランキング", archives: "恐怖アーカイブ", controls_hint: "A/D・←/→ レーン移動 · W/↑ ジャンプ · S/↓ スライド · Space フラッシュ · スワイプ操作",
   score: "スコア", distance: "距離", best: "ベスト", sanity: "正気度", battery: "フラッシュ電池", resume: "再開", back_title: "タイトルへ戻る",
@@ -89,8 +95,8 @@ const JA = {
   buff_bloodpact: "血の契約", buff_bloodpact_desc: "スコア倍率が恒久上昇し、電池を25%充電。",
   buff_secondwind: "起死回生", buff_secondwind_desc: "ライフを1回復。満タンなら6秒間の護符を得る。",
   lore_01_title: "01 · 肉の縫合体", lore_01_body: "被験体09は失踪した9人を縫い合わせた捕食者。高電圧の光で後退するが、長くは続かない。",
-  lore_02_title: "02 · レオンの調査記録", lore_02_body: "元異常現象調査員。3週間前に地下遺体安置所へ入り、折り畳まれる回廊を発見した。",
-  lore_03_title: "03 · クレアの最後の日記", lore_03_body: "「鏡の床の下から姉の声がする。覗くたび、映る私には手がひとつ増えている。」",
+  lore_02_title: "02 · リン・モーの調査記録", lore_02_body: "元異常現象調査員。3週間前に地下遺体安置所へ入り、折り畳まれる回廊を発見した。",
+  lore_03_title: "03 · スー・ワンの最後の日記", lore_03_body: "「鏡の床の下から姉の声がする。覗くたび、映る私には手がひとつ増えている。」",
   lore_04_title: "04 · 人形と反射像", lore_04_body: "陶器の目は鼓動を追う。正気を失うと、偽の障害物が本当の道に現れる。",
   lore_05_title: "05 · 冷蔵庫と深海", lore_05_body: "腐食した肉が遺体安置所に広がった。深海研究所の培養槽は停電の夜にすべて割れた。",
   lore_06_title: "06 · 礼拝堂の祈り", lore_06_body: "「ここは廊下ではない。記憶を喰らう輪だ。裂け目を越えるたび、脱出にも次の縫い目にも近づく。」",
@@ -99,6 +105,8 @@ const JA = {
 
 const KO = {
   title_kicker: "달아날 수 없는 악몽", title: "나이트메어 코리더: 스티치 헌트", subtitle: "뒤돌아보지 마. 발소리를 기억했어.",
+  male_character: "린모", male_role: "조사관", female_character: "쑤완", female_role: "생존자",
+  sfx_short: "효과음", on_short: "켜짐", off_short: "꺼짐",
   personal_best: "개인 최고 기록", language: "언어", survivor: "생존자", difficulty: "난이도", easy: "쉬움", normal: "보통", hard: "어려움",
   start: "게임 시작", settings: "시스템 설정", leaderboard: "탈출 순위", archives: "공포 기록실", controls_hint: "A/D 또는 ←/→ 이동 · W/↑ 점프 · S/↓ 슬라이드 · Space 섬광 · 스와이프 조작",
   score: "점수", distance: "거리", best: "최고", sanity: "정신력", battery: "섬광 전지", resume: "계속하기", back_title: "타이틀로",
@@ -121,8 +129,8 @@ const KO = {
   buff_bloodpact: "피의 계약", buff_bloodpact_desc: "점수 배율이 영구 상승하고 전지를 25% 충전.",
   buff_secondwind: "기사회생", buff_secondwind_desc: "생명 1 회복. 이미 가득 찼다면 6초 부적 보호.",
   lore_01_title: "01 · 살점 봉합체", lore_01_body: "실험체 09는 실종된 실험 대상 아홉을 꿰맨 포식자다. 고전압 빛에 물러나지만 오래가진 않는다.",
-  lore_02_title: "02 · 레온 조사 기록", lore_02_body: "전직 이상현상 조사관. 3주 전 지하 영안실에 들어갔다가 접히는 복도를 발견했다.",
-  lore_03_title: "03 · 클레어의 마지막 일기", lore_03_body: "“거울 바닥 아래에서 언니가 불러. 내려다볼 때마다 비친 내 손이 하나씩 늘어나.”",
+  lore_02_title: "02 · 린모 조사 기록", lore_02_body: "전직 이상현상 조사관. 3주 전 지하 영안실에 들어갔다가 접히는 복도를 발견했다.",
+  lore_03_title: "03 · 쑤완의 마지막 일기", lore_03_body: "“거울 바닥 아래에서 언니가 불러. 내려다볼 때마다 비친 내 손이 하나씩 늘어나.”",
   lore_04_title: "04 · 인형과 반영", lore_04_body: "도자기 눈은 심장 박동을 따라간다. 정신력이 무너지면 가짜 장애물이 진짜 길에 나타난다.",
   lore_05_title: "05 · 냉동실과 심해", lore_05_body: "부식된 생체 조직이 영안실을 뒤덮었다. 심해 연구소의 배양 탱크는 정전의 밤에 모두 깨졌다.",
   lore_06_title: "06 · 예배당의 기도", lore_06_body: "“여긴 복도가 아니다. 기억을 먹는 순환이다. 균열을 지날 때마다 탈출에도 다음 바늘땀에도 가까워진다.”",

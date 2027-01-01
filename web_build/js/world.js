@@ -32,6 +32,40 @@ function boxGeometry(w, h, d) {
   return shared[key] ||= new THREE.BoxGeometry(w, h, d);
 }
 
+function sphereGeometry(widthSegments = 16, heightSegments = 12) {
+  const key = `sphere-${widthSegments}-${heightSegments}`;
+  return shared[key] ||= new THREE.SphereGeometry(1, widthSegments, heightSegments);
+}
+
+function ellipsoid(parent, position, scale, mat, segments = 16) {
+  const mesh = new THREE.Mesh(sphereGeometry(segments, Math.max(8, segments - 4)), mat);
+  mesh.position.set(...position);
+  mesh.scale.set(...scale);
+  parent.add(mesh);
+  return mesh;
+}
+
+function link(parent, start, end, radius, mat, radialSegments = 8) {
+  const from = new THREE.Vector3(...start);
+  const to = new THREE.Vector3(...end);
+  const direction = to.clone().sub(from);
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius * 0.78, radius, direction.length(), radialSegments),
+    mat
+  );
+  mesh.position.copy(from).add(to).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+  parent.add(mesh);
+  return mesh;
+}
+
+function tube(parent, points, radius, mat, tubularSegments = 16) {
+  const curve = new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point)));
+  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, tubularSegments, radius, 6, false), mat);
+  parent.add(mesh);
+  return mesh;
+}
+
 function material(color, roughness = 0.82, metalness = 0.04, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 }
@@ -53,22 +87,45 @@ function surfaceMaps(size, kind, renderer) {
   b.fillRect(0, 0, size, size);
   r.fillStyle = `rgb(${kind === "floor" ? 126 : kind === "metal" ? 188 : 216},${kind === "floor" ? 126 : kind === "metal" ? 188 : 216},${kind === "floor" ? 126 : kind === "metal" ? 188 : 216})`;
   r.fillRect(0, 0, size, size);
-  const tile = size / (kind === "floor" ? 4 : 3);
-  for (let x = 0; x <= size; x += tile) {
-    d.fillStyle = "#51484a";
-    d.fillRect(x, 0, Math.max(2, size / 420), size);
-    b.fillStyle = "#555";
-    b.fillRect(x, 0, Math.max(2, size / 420), size);
-    r.fillStyle = "#e2e2e2";
-    r.fillRect(x, 0, Math.max(2, size / 420), size);
-  }
-  for (let y = 0; y <= size; y += tile) {
-    d.fillStyle = "#51484a";
-    d.fillRect(0, y, size, Math.max(2, size / 420));
-    b.fillStyle = "#555";
-    b.fillRect(0, y, size, Math.max(2, size / 420));
-    r.fillStyle = "#e2e2e2";
-    r.fillRect(0, y, size, Math.max(2, size / 420));
+  const tile = size / (kind === "floor" ? 4 : 5);
+  if (kind === "wall") {
+    const rowHeight = tile * 0.52;
+    for (let row = 0; row < size / rowHeight; row += 1) {
+      const offset = row % 2 ? tile / 2 : 0;
+      for (let x = -tile; x < size + tile; x += tile) {
+        const left = x + offset;
+        const shade = Math.floor(Math.random() * 22);
+        d.fillStyle = `rgb(${base - shade},${base - 10 - shade},${base - 7 - shade})`;
+        d.fillRect(left + 3, row * rowHeight + 3, tile - 6, rowHeight - 6);
+        b.fillStyle = `rgb(${152 + shade},${152 + shade},${152 + shade})`;
+        b.fillRect(left + 2, row * rowHeight + 2, tile - 4, rowHeight - 4);
+        r.fillStyle = "#b8b8b8";
+        r.fillRect(left + 2, row * rowHeight + 2, tile - 4, rowHeight - 4);
+      }
+      d.fillStyle = "#282326";
+      d.fillRect(0, row * rowHeight, size, Math.max(3, size / 260));
+      b.fillStyle = "#474747";
+      b.fillRect(0, row * rowHeight, size, Math.max(3, size / 260));
+      r.fillStyle = "#e7e7e7";
+      r.fillRect(0, row * rowHeight, size, Math.max(3, size / 260));
+    }
+  } else {
+    for (let x = 0; x <= size; x += tile) {
+      d.fillStyle = "#51484a";
+      d.fillRect(x, 0, Math.max(2, size / 420), size);
+      b.fillStyle = "#555";
+      b.fillRect(x, 0, Math.max(2, size / 420), size);
+      r.fillStyle = "#e2e2e2";
+      r.fillRect(x, 0, Math.max(2, size / 420), size);
+    }
+    for (let y = 0; y <= size; y += tile) {
+      d.fillStyle = "#51484a";
+      d.fillRect(0, y, size, Math.max(2, size / 420));
+      b.fillStyle = "#555";
+      b.fillRect(0, y, size, Math.max(2, size / 420));
+      r.fillStyle = "#e2e2e2";
+      r.fillRect(0, y, size, Math.max(2, size / 420));
+    }
   }
   for (let i = 0; i < (kind === "metal" ? 42 : 90); i += 1) {
     const x = Math.random() * size;
@@ -160,6 +217,7 @@ export class World {
     this.buildLighting();
     this.buildCorridor();
     this.buildActors();
+    this.buildTitleStage();
     this.buildPools();
     this.setBiome(0);
     if (quality === "cinematic") this.createPostProcessing();
@@ -223,9 +281,10 @@ export class World {
       fixture.add(bulb);
       const light = new THREE.PointLight(0xc3e6ee, 2.4, 16, 1.7);
       light.position.set(0, 4.95, 4 + i * 19);
+      fixture.position.z = 4 + i * 19;
       this.scene.add(light);
       this.scene.add(fixture);
-      this.lamps.push({ light, bulb, phase: i * 2.13, zOffset: 4 + i * 19 });
+      this.lamps.push({ light, bulb, fixture, phase: i * 2.13, zOffset: 4 + i * 19 });
     }
     this.ambientFlash = new THREE.PointLight(0xa6e8ff, 0, 19, 1.3);
     this.scene.add(this.ambientFlash);
@@ -242,6 +301,7 @@ export class World {
     this.surfaceMaterials = { floor: this.floorMat, wall: this.wallMat, ceiling: this.ceilingMat, metal: this.trimMat };
     this.laneMat = new THREE.MeshBasicMaterial({ color: 0x6d3034, transparent: true, opacity: 0.56 });
     this.riftMat = new THREE.MeshBasicMaterial({ color: 0x8e3156, transparent: true, opacity: 0.52, side: THREE.DoubleSide });
+    this.biomeStructures = [];
     for (let i = 0; i < CONFIG.segmentCount; i += 1) {
       const group = new THREE.Group();
       const floor = new THREE.Mesh(boxGeometry(CONFIG.corridorWidth, 0.3, CONFIG.segmentLength), this.floorMat);
@@ -282,6 +342,155 @@ export class World {
       const drip = new THREE.Mesh(boxGeometry(0.045, 1.25, 0.045), this.trimMat);
       drip.position.set(i % 2 ? -3.1 : 3.2, 4.15, i % 2 ? 2 : -2);
       group.add(drip);
+      const realmParts = [];
+      for (let biome = 0; biome < CONFIG.biomes.length; biome += 1) {
+        const realm = new THREE.Group();
+        realm.visible = biome === 0;
+        if (biome === 1) {
+          const wood = material(0x624837, 0.82, 0.04);
+          const porcelain = material(0xb9a797, 0.24, 0.08);
+          for (const side of [-1, 1]) {
+            for (const y of [0.85, 2.45, 4.05]) {
+              const shelf = new THREE.Mesh(boxGeometry(0.62, 0.1, 2.4), wood);
+              shelf.position.set(side * 3.82, y, 0);
+              realm.add(shelf);
+              const post = new THREE.Mesh(boxGeometry(0.08, 1.55, 0.08), wood);
+              post.position.set(side * 3.82, y + 0.78, -1.1);
+              realm.add(post);
+              const doll = new THREE.Group();
+              ellipsoid(doll, [0, 0.38, 0], [0.16, 0.22, 0.13], porcelain, 12);
+              ellipsoid(doll, [0, 0.69, 0], [0.14, 0.16, 0.12], porcelain, 12);
+              for (const dx of [-0.05, 0.05]) ellipsoid(doll, [dx, 0.7, 0.1], [0.025, 0.025, 0.018], new THREE.MeshBasicMaterial({ color: 0x170b0d }), 8);
+              link(doll, [-0.09, 0.24, 0], [-0.14, -0.05, 0.02], 0.045, porcelain, 6);
+              link(doll, [0.09, 0.24, 0], [0.14, -0.05, 0.02], 0.045, porcelain, 6);
+              doll.position.set(side * 3.82, y + 0.08, (i % 3 - 1) * 0.48);
+              realm.add(doll);
+            }
+          }
+          const marionetteWire = material(0x777071, 0.36, 0.76);
+          for (let string = 0; string < 4; string += 1) {
+            link(realm, [-2.7 + string * 1.8, 5.1, -3.2], [-2.7 + string * 1.8, 3.1, -3.2], 0.012, marionetteWire, 5);
+          }
+        } else if (biome === 2) {
+          const mirror = new THREE.MeshStandardMaterial({ color: 0x88afbe, metalness: 0.92, roughness: 0.11, envMapIntensity: 1.5 });
+          const frameMaterial = material(0x354854, 0.3, 0.82);
+          for (const side of [-1, 1]) {
+            for (const z of [-3.6, 0, 3.6]) {
+              const panel = new THREE.Mesh(boxGeometry(0.08, 4.15, 2.95), mirror);
+              panel.position.set(side * 4.48, 2.62, z);
+              realm.add(panel);
+              for (const y of [0.52, 4.69]) {
+                const rail = new THREE.Mesh(boxGeometry(0.16, 0.11, 3.05), frameMaterial);
+                rail.position.set(side * 4.42, y, z);
+                realm.add(rail);
+              }
+              const mirrorSeam = new THREE.Mesh(boxGeometry(0.12, 4.18, 0.055), frameMaterial);
+              mirrorSeam.position.set(side * 4.4, 2.6, z);
+              realm.add(mirrorSeam);
+            }
+          }
+          const reflectiveTile = new THREE.MeshStandardMaterial({ color: 0x365466, metalness: 0.78, roughness: 0.17, transparent: true, opacity: 0.48 });
+          const floorReflection = new THREE.Mesh(boxGeometry(7.7, 0.016, 10.8), reflectiveTile);
+          floorReflection.position.y = -0.005;
+          realm.add(floorReflection);
+        } else if (biome === 3) {
+          const steel = material(0x66716f, 0.3, 0.74);
+          const labels = material(0xbbb7a9, 0.48, 0.22);
+          for (const side of [-1, 1]) {
+            for (let tier = 0; tier < 3; tier += 1) {
+              const drawer = new THREE.Mesh(boxGeometry(0.68, 0.83, 2.25), steel);
+              drawer.position.set(side * 4.31, 0.65 + tier * 1.52, 0.1);
+              realm.add(drawer);
+              const drawerFace = new THREE.Mesh(boxGeometry(0.055, 0.72, 2.05), material(0x3a4947, 0.42, 0.68));
+              drawerFace.position.set(side * 3.94, 0.65 + tier * 1.52, 0.1);
+              realm.add(drawerFace);
+              const handle = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.022, 5, 12), steel);
+              handle.position.set(side * 3.89, 0.68 + tier * 1.52, 0.13);
+              handle.rotation.y = Math.PI / 2;
+              realm.add(handle);
+              const tag = new THREE.Mesh(boxGeometry(0.025, 0.14, 0.28), labels);
+              tag.position.set(side * 3.89, 0.44 + tier * 1.52, 0.5);
+              realm.add(tag);
+            }
+          }
+          const drain = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.035, 6, 20), steel);
+          drain.position.set(0, 0.02, 0.6);
+          drain.rotation.x = Math.PI / 2;
+          realm.add(drain);
+        } else if (biome === 4) {
+          const stone = material(0x473337, 0.91, 0.03);
+          const stainedGlass = new THREE.MeshStandardMaterial({ color: 0x8e343e, emissive: 0x4c0c18, emissiveIntensity: 0.8, roughness: 0.3, metalness: 0.12 });
+          for (const side of [-1, 1]) {
+            const column = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.31, 4.7, 7), stone);
+            column.position.set(side * 3.7, 2.32, 0);
+            realm.add(column);
+            for (let rib = 0; rib < 2; rib += 1) {
+              tube(realm, [
+                [side * 4.25, 0.14, -3.6 + rib * 7.2],
+                [side * 4.25, 3.1, -3.6 + rib * 7.2],
+                [side * 2.4, 4.55, -3.6 + rib * 7.2],
+                [0, 4.95, -3.6 + rib * 7.2]
+              ], 0.12, stone, 18);
+              tube(realm, [
+                [side * 4.25, 0.14, -3.6 + rib * 7.2],
+                [side * 4.25, 3.1, -3.6 + rib * 7.2],
+                [side * 2.4, 4.55, -3.6 + rib * 7.2],
+                [0, 4.95, -3.6 + rib * 7.2]
+              ], 0.036, this.trimMat, 18);
+            }
+            const window = new THREE.Mesh(new THREE.OctahedronGeometry(0.72, 0), stainedGlass);
+            window.position.set(side * 4.53, 3.1, (i % 2 ? -2.6 : 2.6));
+            window.scale.set(0.12, 1.4, 1);
+            realm.add(window);
+          }
+          const altar = new THREE.Mesh(boxGeometry(1.1, 0.46, 0.8), stone);
+          altar.position.set(0, 0.25, 3.1);
+          realm.add(altar);
+          const candleMaterial = new THREE.MeshBasicMaterial({ color: 0xff9a62, emissive: 0xff4116 });
+          for (const x of [-0.36, 0.36]) {
+            const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.32, 7), material(0xd0c1a8, 0.66));
+            candle.position.set(x, 0.62, 3.1);
+            realm.add(candle);
+            ellipsoid(realm, [x, 0.83, 3.1], [0.04, 0.1, 0.04], candleMaterial, 8);
+          }
+        } else if (biome === 5) {
+          const tankMetal = material(0x47535d, 0.28, 0.8);
+          const glass = new THREE.MeshStandardMaterial({ color: 0x62a5bb, metalness: 0.55, roughness: 0.14, transparent: true, opacity: 0.28, side: THREE.DoubleSide });
+          const specimen = material(0x668d8c, 0.42, 0.12, { emissive: 0x12363d, emissiveIntensity: 0.8 });
+          for (const side of [-1, 1]) {
+            const tank = new THREE.Group();
+            const cylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.58, 2.8, 16, 1, true), glass);
+            cylinder.position.y = 2.15;
+            tank.add(cylinder);
+            for (const y of [0.72, 3.57]) {
+              const rim = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.065, 6, 20), tankMetal);
+              rim.position.y = y;
+              rim.rotation.x = Math.PI / 2;
+              tank.add(rim);
+            }
+            const fluid = ellipsoid(tank, [0, 1.82, 0], [0.3, 0.78, 0.24], specimen, 14);
+            fluid.rotation.z = 0.24;
+            link(tank, [-0.08, 2.25, 0], [0.12, 1.75, 0.04], 0.055, specimen, 7);
+            tank.position.set(side * 3.55, 0, (i % 2 ? -2.2 : 2.2));
+            realm.add(tank);
+            for (const offset of [-0.62, 0.62]) {
+              link(realm, [side * 4.2 + offset, 0.18, -5.3], [side * 4.2 + offset, 4.9, -5.3], 0.055, tankMetal, 8);
+              for (let valve = 0; valve < 3; valve += 1) {
+                const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 5, 12), this.trimMat);
+                wheel.position.set(side * 4.2 + offset, 1.1 + valve * 1.4, -5.25);
+                wheel.rotation.y = Math.PI / 2;
+                realm.add(wheel);
+              }
+            }
+          }
+          const warningStrip = new THREE.Mesh(boxGeometry(0.035, 4.5, 0.18), new THREE.MeshBasicMaterial({ color: 0x28b8cf, emissive: 0x12687f }));
+          warningStrip.position.set(0, 2.35, -5.8);
+          realm.add(warningStrip);
+        }
+        group.add(realm);
+        realmParts.push(realm);
+      }
+      this.biomeStructures.push(realmParts);
       group.position.z = i * CONFIG.segmentLength;
       this.scene.add(group);
       this.segments.push({ group, floor, left, right, ceiling, stripes: group.children.filter(child => child.geometry === boxGeometry(0.035, 0.012, CONFIG.segmentLength - 0.8)) });
@@ -300,103 +509,351 @@ export class World {
   buildActors() {
     this.player = new THREE.Group();
     this.playerBody = new THREE.Group();
+    this.playerRig = new THREE.Group();
     this.playerArms = [];
     this.playerLegs = [];
     const coat = material(0x252a31, 0.92, 0.02);
-    coat.bumpScale = 0.045;
-    const skin = material(0x8a6c68, 0.88, 0);
-    const stitch = material(0x8d3f49, 0.5, 0.15, { emissive: 0x340a13 });
-    const torso = new THREE.Mesh(boxGeometry(0.76, 1.02, 0.43), coat);
+    coat.bumpScale = 0.065;
+    const skin = material(0x9b766c, 0.8, 0);
+    const hair = material(0x17171b, 0.93, 0.01);
+    const leather = material(0x28201e, 0.68, 0.12);
+    const brass = material(0x9b7952, 0.34, 0.68);
+    const stitch = material(0xb24b51, 0.62, 0.08);
+    const eyeWhite = material(0xc9c5b9, 0.38, 0.02);
+    const pupil = new THREE.MeshBasicMaterial({ color: 0x171316 });
+    const lens = new THREE.MeshStandardMaterial({ color: 0xd8f3ff, emissive: 0x9bdfff, emissiveIntensity: 1.3, metalness: 0.7, roughness: 0.16 });
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.36, 0.86, 12, 1), coat);
     torso.castShadow = true;
     torso.receiveShadow = true;
     torso.position.y = 1.08;
     this.playerBody.add(torso);
-    const backpack = new THREE.Mesh(boxGeometry(0.5, 0.62, 0.2), material(0x15191e, 0.94, 0.02));
-    backpack.position.set(0, 1.22, -0.31);
+    const shoulderMantle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.18, 12), leather);
+    shoulderMantle.position.set(0, 1.46, -0.02);
+    this.playerBody.add(shoulderMantle);
+    const lapelLeft = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.42, 4), leather);
+    lapelLeft.position.set(-0.15, 1.36, 0.245);
+    lapelLeft.rotation.z = -0.26;
+    lapelLeft.rotation.x = -Math.PI / 2;
+    this.playerBody.add(lapelLeft);
+    const lapelRight = lapelLeft.clone();
+    lapelRight.position.x = 0.15;
+    lapelRight.rotation.z = 0.26;
+    this.playerBody.add(lapelRight);
+    const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.66, 0.24, 2, 2, 1), leather);
+    backpack.position.set(0, 1.18, -0.3);
     this.playerBody.add(backpack);
-    for (let fold = 0; fold < 5; fold += 1) {
-      const crease = new THREE.Mesh(boxGeometry(0.54 - fold * 0.035, 0.018, 0.012), material(0x55545a, 0.97));
-      crease.position.set(0, 0.72 + fold * 0.15, 0.224);
-      crease.rotation.z = (fold % 2 ? -1 : 1) * 0.035;
-      this.playerBody.add(crease);
-    }
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), skin);
-    head.position.set(0, 1.79, 0.03);
-    this.playerBody.add(head);
     for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.78, 8), coat);
-      arm.position.set(side * 0.48, 1.12, 0.04);
-      arm.rotation.z = side * -0.12;
-      this.playerBody.add(arm);
-      this.playerArms.push(arm);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.82, 8), coat);
-      leg.position.set(side * 0.2, 0.43, -0.02);
-      this.playerBody.add(leg);
-      this.playerLegs.push(leg);
-      for (let j = 0; j < 3; j += 1) {
-        const seam = new THREE.Mesh(boxGeometry(0.29, 0.025, 0.012), stitch);
-        seam.position.set(side * 0.12, 0.84 + j * 0.12, 0.222);
-        seam.rotation.z = side * 0.22;
-        this.playerBody.add(seam);
+      const strap = new THREE.Mesh(boxGeometry(0.075, 0.72, 0.04), leather);
+      strap.position.set(side * 0.22, 1.23, -0.143);
+      strap.rotation.z = side * -0.16;
+      this.playerBody.add(strap);
+      const clasp = new THREE.Mesh(boxGeometry(0.11, 0.13, 0.035), brass);
+      clasp.position.set(side * 0.21, 0.97, 0.205);
+      this.playerBody.add(clasp);
+      const pouch = new THREE.Mesh(boxGeometry(0.2, 0.24, 0.14), leather);
+      pouch.position.set(side * 0.3, 0.8, 0.13);
+      this.playerBody.add(pouch);
+      for (let fold = 0; fold < 3; fold += 1) {
+        tube(this.playerBody, [
+          [side * (0.12 + fold * 0.08), 0.82 + fold * 0.15, 0.24],
+          [side * (0.04 + fold * 0.1), 0.9 + fold * 0.15, 0.26],
+          [side * (0.12 + fold * 0.08), 0.96 + fold * 0.15, 0.23]
+        ], 0.012, stitch, 8);
       }
     }
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.48), material(0x17171b, 0.95));
-    hair.position.set(0, 1.84, -0.01);
-    this.playerBody.add(hair);
+    const belt = new THREE.Mesh(boxGeometry(0.66, 0.09, 0.47), leather);
+    belt.position.set(0, 0.64, 0.01);
+    this.playerBody.add(belt);
+    const buckle = new THREE.Mesh(boxGeometry(0.12, 0.12, 0.04), brass);
+    buckle.position.set(0, 0.64, 0.26);
+    this.playerBody.add(buckle);
+
+    this.playerHead = new THREE.Group();
+    this.playerHead.position.set(0, 1.76, 0.03);
+    const face = ellipsoid(this.playerHead, [0, 0.015, 0.015], [0.225, 0.29, 0.205], skin, 18);
+    face.rotation.x = -0.08;
+    const jaw = ellipsoid(this.playerHead, [0, -0.19, 0.06], [0.155, 0.105, 0.15], skin, 16);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.16, 5), skin);
+    nose.position.set(0, -0.015, 0.213);
+    nose.rotation.x = Math.PI / 2;
+    this.playerHead.add(nose);
+    for (const side of [-1, 1]) {
+      const eyeSocket = ellipsoid(this.playerHead, [side * 0.092, 0.048, 0.187], [0.074, 0.052, 0.025], leather, 12);
+      eyeSocket.rotation.z = side * -0.12;
+      const eye = ellipsoid(this.playerHead, [side * 0.092, 0.044, 0.207], [0.052, 0.035, 0.022], eyeWhite, 12);
+      eye.rotation.z = side * -0.12;
+      ellipsoid(this.playerHead, [side * 0.087, 0.044, 0.227], [0.019, 0.026, 0.012], pupil, 10);
+      tube(this.playerHead, [
+        [side * 0.16, 0.12, 0.18],
+        [side * 0.09, 0.145, 0.2],
+        [side * 0.035, 0.11, 0.2]
+      ], 0.018, hair, 8);
+      ellipsoid(this.playerHead, [side * 0.22, -0.015, 0.01], [0.055, 0.095, 0.07], skin, 10);
+    }
+    tube(this.playerHead, [[-0.09, -0.13, 0.184], [0, -0.16, 0.205], [0.09, -0.13, 0.184]], 0.012, stitch, 10);
+    ellipsoid(this.playerHead, [0, -0.115, 0.194], [0.048, 0.018, 0.012], leather, 10);
+    this.playerBody.add(this.playerHead);
+
+    this.playerHair = new THREE.Group();
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.235, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), hair);
+    hairCap.position.set(0, 1.84, 0.015);
+    this.playerHair.add(hairCap);
+    for (let lock = -2; lock <= 2; lock += 1) {
+      const fringe = new THREE.Mesh(new THREE.ConeGeometry(0.074, 0.24 + Math.abs(lock) * 0.025, 5), hair);
+      fringe.position.set(lock * 0.075, 1.69 + Math.abs(lock) * 0.015, 0.18);
+      fringe.rotation.x = 0.35;
+      fringe.rotation.z = lock * 0.08;
+      this.playerHair.add(fringe);
+    }
+    const rearHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.34, 4, 8), hair);
+    rearHair.position.set(0, 1.55, -0.13);
+    this.playerHair.add(rearHair);
+    this.playerBody.add(this.playerHair);
+    this.playerLongHair = new THREE.Group();
+    for (const side of [-1, 1]) {
+      const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.62, 5, 8), hair);
+      lock.position.set(side * 0.19, 1.48, -0.07);
+      lock.rotation.z = side * -0.08;
+      this.playerLongHair.add(lock);
+    }
+    const rearLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.58, 5, 8), hair);
+    rearLock.position.set(0, 1.37, -0.17);
+    this.playerLongHair.add(rearLock);
+    this.playerBody.add(this.playerLongHair);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.18, 10), skin);
+    neck.position.set(0, 1.58, 0.02);
+    this.playerBody.add(neck);
+
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Group();
+      arm.position.set(side * 0.34, 1.4, 0.025);
+      const shoulder = ellipsoid(arm, [side * 0.045, -0.055, 0], [0.19, 0.2, 0.19], coat, 12);
+      const upper = link(arm, [side * 0.05, -0.08, 0], [side * 0.2, -0.42, 0.07], 0.105, coat);
+      const elbow = ellipsoid(arm, [side * 0.2, -0.42, 0.07], [0.105, 0.11, 0.105], leather, 10);
+      link(arm, [side * 0.2, -0.42, 0.07], [side * 0.29, -0.73, 0.16], 0.082, coat);
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.088, 0.13, 10), leather);
+      cuff.position.set(side * 0.28, -0.69, 0.14);
+      cuff.rotation.z = side * -0.28;
+      arm.add(cuff);
+      ellipsoid(arm, [side * 0.29, -0.81, 0.18], [0.09, 0.09, 0.12], leather, 10);
+      tube(arm, [[side * 0.06, -0.19, 0.16], [side * 0.13, -0.24, 0.16], [side * 0.2, -0.29, 0.15]], 0.012, stitch, 8);
+      this.playerBody.add(arm);
+      this.playerArms.push(arm);
+      shoulder.castShadow = upper.castShadow = elbow.castShadow = true;
+
+      const leg = new THREE.Group();
+      leg.position.set(side * 0.18, 0.65, 0);
+      const thigh = link(leg, [0, 0, 0], [side * 0.015, -0.36, 0.035], 0.145, coat, 10);
+      const knee = ellipsoid(leg, [side * 0.015, -0.37, 0.035], [0.13, 0.12, 0.14], leather, 12);
+      link(leg, [side * 0.015, -0.4, 0.035], [side * 0.025, -0.73, 0.11], 0.105, coat, 10);
+      const boot = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.27, 4, 8), leather);
+      boot.position.set(side * 0.025, -0.76, 0.17);
+      boot.rotation.x = Math.PI / 2;
+      leg.add(boot);
+      const sole = new THREE.Mesh(boxGeometry(0.25, 0.045, 0.37), material(0x111216, 0.72, 0.18));
+      sole.position.set(side * 0.025, -0.88, 0.2);
+      leg.add(sole);
+      this.playerRig.add(leg);
+      this.playerLegs.push(leg);
+      thigh.castShadow = knee.castShadow = true;
+    }
+    this.playerBody.add(this.playerRig);
+    this.playerBody.add(this.playerHead);
+    this.flashlightProp = new THREE.Group();
+    const torchBody = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.43, 12), material(0x151a20, 0.28, 0.8));
+    torchBody.rotation.x = Math.PI / 2;
+    this.flashlightProp.add(torchBody);
+    const torchHead = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.08, 0.1, 12), brass);
+    torchHead.rotation.x = Math.PI / 2;
+    torchHead.position.z = 0.23;
+    this.flashlightProp.add(torchHead);
+    const torchLens = new THREE.Mesh(new THREE.CircleGeometry(0.078, 16), lens);
+    torchLens.position.z = 0.285;
+    this.flashlightProp.add(torchLens);
+    this.flashlightProp.position.set(0.29, -0.78, 0.31);
+    this.playerArms[1].add(this.flashlightProp);
+    this.playerLegs.forEach((leg, index) => {
+      leg.position.x = (index === 0 ? -1 : 1) * 0.18;
+    });
     this.player.add(this.playerBody);
     this.scene.add(this.player);
     this.playerCoat = coat;
+    this.playerHairMaterial = hair;
     this.surfaceMaterials.cloth = coat;
+    this.surfaceMaterials.leather = leather;
 
     this.monster = new THREE.Group();
-    const flesh = material(0x5d363a, 0.5, 0.08, { emissive: 0x210509, emissiveIntensity: 0.6 });
-    flesh.bumpScale = 0.065;
+    const flesh = material(0x573136, 0.52, 0.05, { emissive: 0x25080d, emissiveIntensity: 0.7 });
+    flesh.bumpScale = 0.095;
     this.surfaceMaterials.flesh = flesh;
-    const bone = material(0x9b8580, 0.72, 0.01);
-    const eye = new THREE.MeshBasicMaterial({ color: 0xff293a });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 1.2, 4, 8), flesh);
-    body.position.y = 1.15;
-    this.monster.add(body);
-    for (let i = 0; i < 3; i += 1) {
-      const headShape = new THREE.Mesh(new THREE.SphereGeometry(0.23 + i * 0.035, 10, 8), flesh);
-      headShape.position.set((i - 1) * 0.38, 2.05 - Math.abs(i - 1) * 0.12, 0.18);
-      this.monster.add(headShape);
-      const eyes = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), eye);
-      eyes.position.set((i - 1) * 0.38 + 0.09, 2.08 - Math.abs(i - 1) * 0.12, 0.39);
-      this.monster.add(eyes);
+    const bone = material(0x9e817a, 0.62, 0.12);
+    const iron = material(0x494348, 0.28, 0.78);
+    const eye = new THREE.MeshStandardMaterial({ color: 0xff293a, emissive: 0xff132c, emissiveIntensity: 4.5, roughness: 0.16 });
+    const core = ellipsoid(this.monster, [0, 1.32, 0], [0.56, 0.82, 0.42], flesh, 20);
+    core.rotation.z = -0.18;
+    ellipsoid(this.monster, [-0.26, 1.58, -0.04], [0.38, 0.64, 0.38], flesh, 16).rotation.z = 0.26;
+    ellipsoid(this.monster, [0.3, 1.13, -0.06], [0.34, 0.58, 0.31], flesh, 16).rotation.z = -0.36;
+    const ribMat = material(0xb0887d, 0.72, 0.02);
+    for (let rib = 0; rib < 5; rib += 1) {
+      const y = 1.02 + rib * 0.16;
+      tube(this.monster, [
+        [-0.42, y + 0.11, 0.29],
+        [-0.18, y, 0.39],
+        [0.04, y - 0.06, 0.4],
+        [0.31, y + 0.03, 0.31]
+      ], 0.025, ribMat, 12);
     }
-    for (let i = 0; i < 4; i += 1) {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.045, 1.18, 7), i < 2 ? flesh : bone);
-      arm.position.set((i % 2 ? 1 : -1) * (0.53 + Math.floor(i / 2) * 0.19), 1.25 - Math.floor(i / 2) * 0.14, 0.06);
-      arm.rotation.z = (i % 2 ? -1 : 1) * 0.42;
-      this.monster.add(arm);
+    const head = ellipsoid(this.monster, [0.03, 2.16, 0.16], [0.36, 0.39, 0.32], flesh, 18);
+    head.rotation.z = 0.14;
+    const monsterJaw = ellipsoid(this.monster, [0.02, 1.97, 0.3], [0.27, 0.15, 0.22], bone, 16);
+    monsterJaw.rotation.x = -0.18;
+    for (const side of [-1, 1]) {
+      ellipsoid(this.monster, [side * 0.15, 2.22, 0.44], [0.075, 0.065, 0.04], eye, 12);
+      const brow = link(this.monster, [side * 0.07, 2.32, 0.4], [side * 0.26, 2.3, 0.32], 0.045, bone);
+      brow.rotation.z = side * 0.2;
+      for (let tooth = 0; tooth < 3; tooth += 1) {
+        const fang = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 5), bone);
+        fang.position.set(-0.12 + tooth * 0.1, 1.88, 0.48);
+        fang.rotation.x = Math.PI;
+        this.monster.add(fang);
+      }
     }
-    const claw = material(0xb9a39c, 0.38, 0.28);
-    for (let i = 0; i < 3; i += 1) {
-      const nail = new THREE.Mesh(new THREE.ConeGeometry(i === 1 ? 0.13 : 0.085, 0.58, 6), claw);
-      nail.position.set(0.85 + (i - 1) * 0.2, 0.28, 0.14);
-      nail.rotation.x = Math.PI / 2;
-      nail.rotation.z = (i - 1) * 0.12;
-      this.monster.add(nail);
+    ellipsoid(this.monster, [-0.34, 2.33, 0.05], [0.21, 0.28, 0.22], flesh, 14);
+    ellipsoid(this.monster, [-0.35, 2.37, 0.25], [0.05, 0.045, 0.035], eye, 10);
+
+    this.monsterLimbs = [];
+    for (const spec of [
+      { side: -1, shoulder: [ -0.38, 1.62, 0.04 ], elbow: [ -0.92, 1.17, 0.16 ], wrist: [ -1.12, 0.54, 0.36 ] },
+      { side: 1, shoulder: [ 0.4, 1.54, -0.08 ], elbow: [ 0.8, 1.0, 0.14 ], wrist: [ 0.9, 0.28, 0.43 ] },
+      { side: -1, shoulder: [ -0.25, 1.08, -0.18 ], elbow: [ -0.72, 0.53, -0.15 ], wrist: [ -0.95, 0.03, 0.02 ] },
+      { side: 1, shoulder: [ 0.32, 1.25, -0.15 ], elbow: [ 0.66, 0.72, -0.25 ], wrist: [ 1.04, 0.26, -0.04 ] }
+    ]) {
+      const limb = new THREE.Group();
+      const [sx, sy, sz] = spec.shoulder;
+      const [ex, ey, ez] = spec.elbow;
+      const [wx, wy, wz] = spec.wrist;
+      ellipsoid(limb, spec.shoulder, [0.19, 0.2, 0.18], flesh, 12);
+      link(limb, spec.shoulder, spec.elbow, spec.side < 0 ? 0.12 : 0.15, flesh, 10);
+      ellipsoid(limb, spec.elbow, [0.12, 0.14, 0.12], bone, 10);
+      link(limb, spec.elbow, spec.wrist, 0.09, flesh, 10);
+      ellipsoid(limb, spec.wrist, [0.17, 0.13, 0.16], flesh, 12);
+      for (let finger = 0; finger < 4; finger += 1) {
+        const spread = (finger - 1.5) * 0.09;
+        const palm = [wx + spread, wy - 0.07, wz + 0.03];
+        const tip = [wx + spread * 1.5, wy - 0.34 - (finger % 2) * 0.12, wz + 0.15];
+        link(limb, palm, tip, 0.035, finger === 1 ? bone : flesh, 6);
+        const talon = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.25, 5), iron);
+        talon.position.set(tip[0], tip[1] - 0.12, tip[2] + 0.03);
+        talon.rotation.x = -0.22;
+        this.monster.add(talon);
+      }
+      this.monster.add(limb);
+      this.monsterLimbs.push({ limb, phase: sx * 2.1 + sy });
     }
-    const stapleMat = material(0xb7a6a0, 0.26, 0.72);
-    for (let i = 0; i < 7; i += 1) {
-      const staple = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 4, 8, Math.PI), stapleMat);
-      staple.position.set((i % 3 - 1) * 0.28, 0.72 + Math.floor(i / 3) * 0.42, 0.49);
-      staple.rotation.z = Math.PI;
+    const stapleMat = material(0xc0aaa1, 0.22, 0.82);
+    for (let i = 0; i < 12; i += 1) {
+      const x = (i % 4 - 1.5) * 0.2;
+      const y = 0.9 + Math.floor(i / 4) * 0.28;
+      const staple = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 5, 10, Math.PI), stapleMat);
+      staple.position.set(x, y, 0.39 - Math.abs(x) * 0.13);
+      staple.rotation.z = Math.PI + (i % 2 ? 0.16 : -0.16);
       this.monster.add(staple);
+      ellipsoid(this.monster, [x - 0.07, y, 0.39 - Math.abs(x) * 0.13], [0.025, 0.025, 0.025], iron, 8);
+      ellipsoid(this.monster, [x + 0.07, y, 0.39 - Math.abs(x) * 0.13], [0.025, 0.025, 0.025], iron, 8);
     }
-    const veinMat = new THREE.MeshBasicMaterial({ color: 0xb61d39, transparent: true, opacity: 0.72 });
-    for (let i = 0; i < 5; i += 1) {
-      const vein = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.8 + (i % 2) * 0.25, 5), veinMat);
-      vein.position.set((i - 2) * 0.13, 1.17, 0.53);
-      vein.rotation.z = (i - 2) * 0.17;
-      this.monster.add(vein);
+    const veinMat = new THREE.MeshBasicMaterial({ color: 0xc01837, transparent: true, opacity: 0.78 });
+    for (let vein = 0; vein < 8; vein += 1) {
+      const x = (vein - 3.5) * 0.1;
+      tube(this.monster, [[x, 0.76, 0.34], [x + 0.08, 1.1, 0.43], [x - 0.05, 1.45, 0.42], [x + 0.1, 1.78, 0.34]], 0.018, veinMat, 12);
+    }
+    for (let spike = 0; spike < 4; spike += 1) {
+      const quill = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.48 + spike % 2 * 0.18, 6), bone);
+      quill.position.set(-0.38 + spike * 0.23, 2.55 + (spike % 2) * 0.08, -0.02);
+      quill.rotation.z = -0.35 + spike * 0.18;
+      this.monster.add(quill);
     }
     this.monsterGlow = new THREE.PointLight(0xff263c, 2.6, 8, 1.8);
-    this.monsterGlow.position.set(0, 1.8, 0.5);
+    this.monsterGlow.position.set(0, 2.18, 0.55);
     this.monster.add(this.monsterGlow);
     this.scene.add(this.monster);
+  }
+
+  buildTitleStage() {
+    this.titleStage = new THREE.Group();
+    const masonry = new THREE.Mesh(boxGeometry(10.8, 5.55, 0.55), this.wallMat);
+    masonry.position.set(0, 2.72, 7.2);
+    this.titleStage.add(masonry);
+    const dark = material(0x05070a, 0.98, 0.02);
+    const doorDepth = new THREE.Mesh(boxGeometry(2.35, 3.9, 0.13), dark);
+    doorDepth.position.set(1.35, 1.96, 6.88);
+    this.titleStage.add(doorDepth);
+    const iron = this.trimMat;
+    const frame = [
+      { size: [0.22, 4.35, 0.34], position: [0.13, 2.16, 6.61] },
+      { size: [0.22, 4.35, 0.34], position: [2.57, 2.16, 6.61] },
+      { size: [2.76, 0.24, 0.4], position: [1.35, 4.28, 6.58] },
+      { size: [0.12, 3.55, 0.17], position: [0.38, 1.85, 6.43] }
+    ];
+    for (const part of frame) {
+      const beam = new THREE.Mesh(boxGeometry(...part.size), iron);
+      beam.position.set(...part.position);
+      this.titleStage.add(beam);
+    }
+    const door = new THREE.Mesh(boxGeometry(1.08, 3.55, 0.16), material(0x211c1c, 0.74, 0.32));
+    door.position.set(2.0, 1.78, 6.47);
+    door.rotation.y = -0.28;
+    this.titleStage.add(door);
+    for (let plate = 0; plate < 4; plate += 1) {
+      const panel = new THREE.Mesh(boxGeometry(0.72, 0.08, 0.045), iron);
+      panel.position.set(2.0, 0.52 + plate * 0.82, 6.37);
+      this.titleStage.add(panel);
+    }
+    for (let bolt = 0; bolt < 10; bolt += 1) {
+      const pin = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), material(0xc0a28e, 0.3, 0.78));
+      pin.position.set(bolt % 2 ? 0.2 : 2.49, 0.4 + Math.floor(bolt / 2) * 0.83, 6.36);
+      this.titleStage.add(pin);
+    }
+    for (const x of [-4.3, 4.3]) {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 5.3, 8), this.trimMat);
+      pillar.position.set(x, 2.65, 6.68);
+      this.titleStage.add(pillar);
+      for (let band = 0; band < 4; band += 1) {
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.045, 5, 12), iron);
+        collar.position.set(x, 0.7 + band * 1.32, 6.68);
+        collar.rotation.x = Math.PI / 2;
+        this.titleStage.add(collar);
+      }
+    }
+    const overhead = new THREE.Mesh(boxGeometry(10.2, 0.28, 0.56), this.ceilingMat);
+    overhead.position.set(0, 5.45, 6.83);
+    this.titleStage.add(overhead);
+    const hookMetal = material(0x5d5050, 0.3, 0.78);
+    link(this.titleStage, [-2.7, 5.2, 5.65], [-2.7, 3.42, 5.65], 0.025, hookMetal, 6);
+    tube(this.titleStage, [[-2.7, 3.45, 5.65], [-2.59, 3.24, 5.65], [-2.72, 3.07, 5.65], [-2.93, 3.1, 5.65]], 0.045, hookMetal, 12);
+    const stainMat = new THREE.MeshBasicMaterial({ color: 0x561419, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+    for (let stain = 0; stain < 5; stain += 1) {
+      const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.22 + (stain % 2) * 0.18, 0.55 + stain % 3 * 0.24), stainMat);
+      mark.position.set(-3.2 + stain * 0.48, 1.18 + (stain % 2) * 0.36, 6.89);
+      mark.rotation.z = (stain - 2) * 0.16;
+      this.titleStage.add(mark);
+    }
+    const lampHousing = new THREE.Mesh(boxGeometry(1.22, 0.16, 0.34), iron);
+    lampHousing.position.set(-0.95, 5.14, 6.7);
+    this.titleStage.add(lampHousing);
+    const lampLens = new THREE.Mesh(boxGeometry(0.9, 0.04, 0.2), new THREE.MeshBasicMaterial({ color: 0x9fcddd }));
+    lampLens.position.set(-0.95, 5.04, 6.7);
+    this.titleStage.add(lampLens);
+    const coldLamp = new THREE.SpotLight(0xa6d7ef, 26, 16, Math.PI / 3, 0.64, 1.2);
+    coldLamp.position.set(-0.95, 5, 6.4);
+    coldLamp.target.position.set(-0.7, 0, 2.2);
+    this.titleStage.add(coldLamp, coldLamp.target);
+    this.titleLamp = coldLamp;
+    const doorGlow = new THREE.PointLight(0x991525, 4, 8, 1.7);
+    doorGlow.position.set(1.3, 3.2, 6.1);
+    this.titleStage.add(doorGlow);
+    this.titleStage.visible = true;
+    this.scene.add(this.titleStage);
   }
 
   buildPools() {
@@ -428,13 +885,30 @@ export class World {
         rim.position.y = 0.025;
         group.add(rim);
       } else if (kind === "guillotine") {
+        for (const x of [-0.62, 0.62]) {
+          const support = new THREE.Mesh(boxGeometry(0.13, 1.86, 0.2), this.obstacleMaterials.rusty);
+          support.position.set(x, 0.94, 0);
+          group.add(support);
+          const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), this.obstacleMaterials.glow);
+          rivet.position.set(x, 0.36, 0.12);
+          group.add(rivet);
+        }
         const beam = new THREE.Mesh(boxGeometry(1.35, 0.16, 0.22), this.obstacleMaterials.rusty);
         beam.position.y = 1.76;
         group.add(beam);
-        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.2, 3), this.obstacleMaterials.stone);
-        blade.position.set(0, 1.54, 0.02);
+        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.24, 3), this.obstacleMaterials.stone);
+        blade.position.set(0, 1.5, 0.02);
         blade.rotation.x = Math.PI;
         group.add(blade);
+        const bladeEdge = new THREE.Mesh(boxGeometry(0.98, 0.025, 0.08), this.obstacleMaterials.glow);
+        bladeEdge.position.set(0, 1.37, 0.05);
+        group.add(bladeEdge);
+        for (let tooth = 0; tooth < 5; tooth += 1) {
+          const toothMesh = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 4), this.obstacleMaterials.stone);
+          toothMesh.position.set(-0.4 + tooth * 0.2, 1.34, 0.08);
+          toothMesh.rotation.x = Math.PI;
+          group.add(toothMesh);
+        }
       } else if (kind === "noose") {
         const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.5, 6), this.obstacleMaterials.rusty);
         rope.position.y = 1.78;
@@ -442,31 +916,65 @@ export class World {
         const loop = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.045, 6, 14), this.obstacleMaterials.rusty);
         loop.position.y = 1.02;
         group.add(loop);
+        const body = ellipsoid(group, [0, 0.43, 0], [0.19, 0.32, 0.14], this.obstacleMaterials.flesh, 12);
+        body.rotation.z = 0.22;
+        const skull = ellipsoid(group, [0.02, 0.74, 0.02], [0.16, 0.18, 0.14], this.obstacleMaterials.stone, 12);
+        ellipsoid(group, [-0.055, 0.77, 0.145], [0.035, 0.025, 0.015], this.obstacleMaterials.glow, 8);
+        ellipsoid(group, [0.07, 0.77, 0.145], [0.035, 0.025, 0.015], this.obstacleMaterials.glow, 8);
+        skull.rotation.z = -0.15;
+        for (const side of [-1, 1]) link(group, [side * 0.12, 0.52, 0], [side * 0.23, 0.2, 0.05], 0.04, this.obstacleMaterials.flesh, 6);
       } else if (kind === "zombie") {
-        const torso = new THREE.Mesh(boxGeometry(0.8, 0.48, 0.8), this.obstacleMaterials.flesh);
-        torso.position.y = 0.35;
-        group.add(torso);
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), this.obstacleMaterials.flesh);
-        head.position.set(0, 0.58, 0.42);
-        group.add(head);
+        const torso = ellipsoid(group, [0, 0.37, 0], [0.48, 0.28, 0.43], this.obstacleMaterials.flesh, 14);
+        torso.rotation.z = 0.22;
+        const head = ellipsoid(group, [0.1, 0.63, 0.31], [0.22, 0.2, 0.2], this.obstacleMaterials.flesh, 14);
+        head.rotation.z = -0.28;
+        for (const side of [-1, 1]) {
+          link(group, [side * 0.3, 0.43, 0.1], [side * 0.48, 0.14, 0.34], 0.09, this.obstacleMaterials.flesh, 7);
+          ellipsoid(group, [side * 0.48, 0.14, 0.34], [0.1, 0.08, 0.12], this.obstacleMaterials.stone, 8);
+          link(group, [side * 0.22, 0.2, 0], [side * 0.36, 0.05, -0.38], 0.085, this.obstacleMaterials.flesh, 7);
+        }
+        for (const eyeX of [-0.015, 0.17]) ellipsoid(group, [eyeX, 0.66, 0.48], [0.035, 0.03, 0.02], this.obstacleMaterials.glow, 8);
+        tube(group, [[-0.02, 0.52, 0.49], [0.1, 0.48, 0.53], [0.2, 0.54, 0.48]], 0.018, this.obstacleMaterials.rusty, 8);
       } else if (kind === "bloodhand") {
         const blood = material(0x751621, 0.25, 0.12, { emissive: 0x9b1024, emissiveIntensity: 1.5, transparent: true, opacity: 0.84 });
-        const wall = new THREE.Mesh(boxGeometry(1.9, 2.4, 0.35), blood);
-        wall.position.y = 1.2;
-        group.add(wall);
-        for (let finger = 0; finger < 4; finger += 1) {
-          const digit = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.55 + (finger % 2) * 0.2, 3, 5), blood);
-          digit.position.set(-0.65 + finger * 0.43, 1.95, 0.22);
-          digit.rotation.z = (finger - 1.5) * 0.08;
-          group.add(digit);
+        const palm = ellipsoid(group, [0, 1.05, 0.14], [0.74, 0.68, 0.18], blood, 16);
+        palm.rotation.z = -0.12;
+        for (let finger = 0; finger < 5; finger += 1) {
+          const offset = (finger - 2) * 0.27;
+          const length = 0.72 + (finger % 3) * 0.18;
+          link(group, [offset, 1.48, 0.19], [offset * 1.18, 1.48 + length, 0.2], 0.105, blood, 8);
+          ellipsoid(group, [offset * 1.18, 1.48 + length, 0.2], [0.11, 0.15, 0.1], blood, 8);
+        }
+        link(group, [-0.62, 1.18, 0.17], [-1.04, 1.49, 0.2], 0.13, blood, 8);
+        link(group, [0.62, 1.18, 0.17], [1.01, 1.52, 0.2], 0.13, blood, 8);
+        for (let nail = 0; nail < 5; nail += 1) {
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.19, 5), this.obstacleMaterials.stone);
+          tip.position.set((nail - 2) * 0.29, 2.32 + (nail % 3) * 0.13, 0.21);
+          tip.rotation.x = Math.PI;
+          group.add(tip);
         }
       } else {
-        const crate = new THREE.Mesh(boxGeometry(1.42, 2.1, 0.62), this.obstacleMaterials.stone);
-        crate.position.y = 1.04;
-        group.add(crate);
-        const cross = new THREE.Mesh(boxGeometry(1.45, 0.13, 0.68), this.obstacleMaterials.rusty);
-        cross.position.y = 1.02;
-        group.add(cross);
+        const wood = material(0x463b37, 0.94, 0.02);
+        for (const x of [-0.61, 0.61]) {
+          const leg = new THREE.Mesh(boxGeometry(0.16, 1.88, 0.16), this.obstacleMaterials.rusty);
+          leg.position.set(x, 0.94, 0);
+          group.add(leg);
+        }
+        for (let plank = 0; plank < 5; plank += 1) {
+          const board = new THREE.Mesh(boxGeometry(1.35, 0.24, 0.12), wood);
+          board.position.set((plank % 2 ? 0.04 : -0.04), 0.28 + plank * 0.34, 0.12);
+          board.rotation.z = plank % 2 ? 0.025 : -0.035;
+          group.add(board);
+          for (const x of [-0.5, 0.5]) {
+            const nailHead = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), this.obstacleMaterials.glow);
+            nailHead.position.set(x, 0.28 + plank * 0.34, 0.19);
+            group.add(nailHead);
+          }
+        }
+        const warningTag = new THREE.Mesh(boxGeometry(0.58, 0.24, 0.035), this.obstacleMaterials.dark);
+        warningTag.position.set(0, 1.03, 0.21);
+        warningTag.rotation.z = -0.08;
+        group.add(warningTag);
       }
       variants[kind] = group;
     }
@@ -486,13 +994,70 @@ export class World {
       this.scene.add(root);
       this.obstaclePool.push({ root, meshes, fakeAura, active: false, kind: "barricade", lane: 1, z: 0, fake: false });
     }
-    this.pickupMaterial = material(0xbde9ef, 0.14, 0.55, { emissive: 0x316875, emissiveIntensity: 1.8 });
+    const pickupMaterials = {
+      shell: material(0x9baeb1, 0.22, 0.72, { emissive: 0x174b55, emissiveIntensity: 1.2 }),
+      glow: material(0x8feaff, 0.18, 0.25, { emissive: 0x42c8ee, emissiveIntensity: 2.5 }),
+      pill: material(0x76edbd, 0.18, 0.08, { emissive: 0x1e875c, emissiveIntensity: 0.75 }),
+      paper: material(0xe4c992, 0.74, 0.01),
+      ink: material(0x701f2b, 0.72, 0.04),
+      tape: material(0x252930, 0.32, 0.58)
+    };
     for (let i = 0; i < 22; i += 1) {
-      const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), this.pickupMaterial);
+      const mesh = new THREE.Group();
+      const variants = {};
+      const battery = new THREE.Group();
+      const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.52, 12), pickupMaterials.shell);
+      cell.rotation.z = Math.PI / 2;
+      battery.add(cell);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 12), pickupMaterials.glow);
+      cap.rotation.z = Math.PI / 2;
+      cap.position.x = 0.27;
+      battery.add(cap);
+      for (let stripe = 0; stripe < 3; stripe += 1) {
+        const line = new THREE.Mesh(boxGeometry(0.025, 0.32, 0.18), pickupMaterials.glow);
+        line.position.set(-0.12 + stripe * 0.12, 0, 0.1);
+        battery.add(line);
+      }
+      variants.battery = battery;
+
+      const pill = new THREE.Group();
+      const capsule = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.18, 5, 10), pickupMaterials.pill);
+      capsule.rotation.z = Math.PI / 2;
+      pill.add(capsule);
+      const divide = new THREE.Mesh(boxGeometry(0.025, 0.22, 0.03), pickupMaterials.paper);
+      divide.position.z = 0.11;
+      pill.add(divide);
+      variants.pill = pill;
+
+      const talisman = new THREE.Group();
+      const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.54), pickupMaterials.paper);
+      talisman.add(paper);
+      for (const side of [-1, 1]) {
+        tube(talisman, [[side * 0.14, 0.2, 0.02], [side * 0.1, 0.05, 0.03], [side * 0.14, -0.2, 0.02]], 0.018, pickupMaterials.ink, 8);
+      }
+      tube(talisman, [[-0.1, 0.08, 0.025], [0, 0.15, 0.03], [0.09, 0.03, 0.03], [-0.04, -0.05, 0.03], [0.08, -0.15, 0.03]], 0.018, pickupMaterials.ink, 12);
+      variants.talisman = talisman;
+
+      const tape = new THREE.Group();
+      const cassette = new THREE.Mesh(boxGeometry(0.48, 0.32, 0.11), pickupMaterials.tape);
+      tape.add(cassette);
+      for (const x of [-0.12, 0.12]) {
+        const spool = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 5, 10), pickupMaterials.glow);
+        spool.position.set(x, 0.035, 0.065);
+        tape.add(spool);
+      }
+      const windowPanel = new THREE.Mesh(boxGeometry(0.26, 0.1, 0.018), pickupMaterials.shell);
+      windowPanel.position.set(0, 0.035, 0.066);
+      tape.add(windowPanel);
+      variants.tape = tape;
+      for (const [kind, variant] of Object.entries(variants)) {
+        variant.visible = kind === "battery";
+        mesh.add(variant);
+      }
       mesh.userData.noShadow = true;
       mesh.visible = false;
       this.scene.add(mesh);
-      this.pickupPool.push({ mesh, active: false, kind: "battery", lane: 1, z: 0, collected: false });
+      this.pickupPool.push({ mesh, variants, active: false, kind: "battery", lane: 1, z: 0, collected: false });
     }
     this.particleMat = new THREE.MeshBasicMaterial({ color: 0xa5eaff, transparent: true, opacity: 0.86 });
     for (let i = 0; i < 40; i += 1) {
@@ -544,7 +1109,7 @@ export class World {
     this.surfaceTextureSets.push(...Object.values(mapSets));
     for (const [kind, mat] of Object.entries(this.surfaceMaterials)) {
       const maps = mapSets[
-        kind === "stone" || kind === "ceiling" || kind === "cloth" ? "wall" :
+        kind === "stone" || kind === "ceiling" || kind === "cloth" || kind === "leather" ? "wall" :
           kind === "rusty" || kind === "metal" ? "metal" :
             kind === "flesh" || kind === "obstacleFlesh" ? "flesh" : "floor"
       ];
@@ -572,6 +1137,9 @@ export class World {
 
   setCharacter(character) {
     this.playerCoat.color.setHex(character === "female" ? 0x39252b : 0x252a31);
+    this.playerHair.visible = character !== "female";
+    this.playerLongHair.visible = character === "female";
+    this.playerHairMaterial.color.setHex(character === "female" ? 0x26181c : 0x17171b);
   }
 
   resize() {
@@ -631,6 +1199,9 @@ export class World {
       lamp.light.color.set(index === 1 ? 0xff394a : biome.lamp);
       lamp.bulb.material.color.set(index === 1 ? 0xff5d66 : biome.lamp);
     });
+    this.biomeStructures.forEach(parts => {
+      parts.forEach((realm, realmIndex) => { realm.visible = realmIndex === this.biomeIndex; });
+    });
     const lampGlow = this.lamps[1]?.light;
     if (lampGlow) lampGlow.color.set(this.biomeIndex === 5 ? 0xff3345 : biome.lamp);
   }
@@ -673,9 +1244,7 @@ export class World {
     entry.z = z;
     entry.mesh.visible = true;
     entry.mesh.position.set(CONFIG.lanes[lane], 1.05, z);
-    const colors = { pill: 0x74f0bf, talisman: 0xffd976, battery: 0x72ddff, tape: 0xe9a1ff };
-    entry.mesh.material.color.setHex(colors[kind] || colors.battery);
-    entry.mesh.material.emissive.setHex(colors[kind] || colors.battery);
+    for (const [variant, object] of Object.entries(entry.variants)) object.visible = variant === kind;
     return entry;
   }
 
@@ -717,10 +1286,15 @@ export class World {
     const segmentOffset = state.distance % CONFIG.segmentLength;
     this.segments.forEach((segment, index) => {
       segment.group.position.z = state.distance - segmentOffset + (index - 2) * CONFIG.segmentLength;
+      segment.group.visible = !this.isTitle;
     });
     this.player.position.set(this.playerX, this.playerY, state.distance);
     this.playerBody.rotation.z = state.sliding ? -0.28 : Math.sin(this.time * 9) * 0.022;
     this.playerBody.scale.y = state.sliding ? 0.58 : 1;
+    this.playerHead.rotation.x = Math.sin(this.time * 3.1) * (this.isTitle ? 0.035 : 0.03);
+    this.playerHead.rotation.y = Math.sin(this.time * 1.2) * (this.isTitle ? 0.1 : 0.035);
+    this.playerHair.rotation.z = Math.sin(this.time * 1.6) * 0.025;
+    this.playerLongHair.rotation.z = Math.sin(this.time * 1.5) * 0.045;
     this.playerArms.forEach((arm, index) => {
       arm.rotation.x = Math.sin(this.time * 13 + index * Math.PI) * (state.sliding ? 0.06 : 0.22);
       arm.rotation.z = (index === 0 ? 1 : -1) * (0.12 + Math.sin(this.time * 13 + index * Math.PI) * 0.14);
@@ -728,14 +1302,19 @@ export class World {
     this.playerLegs.forEach((leg, index) => {
       leg.rotation.x = Math.sin(this.time * 13 + index * Math.PI) * (state.sliding ? 0.04 : 0.32);
     });
+    this.monsterLimbs.forEach(({ limb, phase }) => {
+      limb.rotation.x = Math.sin(this.time * (this.isTitle ? 1.7 : 6.5) + phase) * (this.isTitle ? 0.045 : 0.14);
+      limb.rotation.z = Math.cos(this.time * (this.isTitle ? 1.2 : 4.2) + phase) * (this.isTitle ? 0.025 : 0.08);
+    });
     this.player.visible = true;
     this.monster.visible = true;
+    this.titleStage.visible = this.isTitle;
     if (this.isTitle) {
-      this.player.position.set(-1.25 + Math.sin(this.time * 1.1) * 0.035, 0, 1.15);
+      this.player.position.set(-0.34 + Math.sin(this.time * 1.1) * 0.035, Math.sin(this.time * 1.25) * 0.015, 0.35);
       this.player.rotation.y = Math.PI;
-      this.monster.position.set(1.22 + Math.sin(this.time * 0.9) * 0.04, 0.05, 4.1);
-      this.camera.position.set(0.18 + Math.sin(this.time * 0.65) * 0.045, 2.45 + Math.cos(this.time * 0.9) * 0.025, -6.5);
-      this.camera.lookAt(0.3, 1.55, 5.8);
+      this.monster.position.set(1.12 + Math.sin(this.time * 0.9) * 0.04, 0.05, 3.95);
+      this.camera.position.set(-0.12 + Math.sin(this.time * 0.65) * 0.045, 1.58 + Math.cos(this.time * 0.9) * 0.025, -1.52);
+      this.camera.lookAt(0.2, 1.46, 2.4);
     } else {
       this.player.position.set(this.playerX, this.playerY, state.distance);
       this.player.rotation.y = 0;
@@ -743,18 +1322,24 @@ export class World {
       this.camera.position.set(this.playerX * 0.55 + Math.sin(this.time * 5.2) * state.shake, 3.45 + this.playerY * 0.22 + Math.sin(this.time * 8) * (0.04 + state.shake), state.distance - 6.4);
       this.camera.lookAt(this.playerX * 0.25, 1.38 + this.playerY * 0.12, state.distance + 11);
     }
-    this.monster.rotation.y = Math.sin(this.time * 1.4) * 0.16;
+    this.monster.rotation.y = (this.isTitle ? Math.PI : 0) + Math.sin(this.time * 1.4) * 0.16;
     this.monsterGlow.intensity = 1.8 + state.danger * 3;
     const lowSanity = Math.max(0, (40 - state.san) / 40);
     this.camera.rotation.z += Math.sin(this.time * 2.8) * lowSanity * 0.035;
-    this.camera.fov = this.difficulty.fov + lowSanity * Math.sin(this.time * 3.8) * 3.8 + this.strobe * 8;
+    this.camera.fov = (this.isTitle ? 50 : this.difficulty.fov + lowSanity * Math.sin(this.time * 3.8) * 3.8) + this.strobe * 8;
     this.camera.updateProjectionMatrix();
     const torchSway = state.sliding ? 0.7 : 1;
-    this.flashlight.position.set(this.playerX + 0.32 + Math.sin(this.time * 8) * 0.04, 1.28 * torchSway + this.playerY, state.distance + 0.4);
-    this.flashlightTarget.position.set(this.playerX + Math.sin(this.time * 4.5) * 0.28, 1 + Math.cos(this.time * 5.4) * 0.13, state.distance + 22);
+    if (this.isTitle) {
+      this.flashlight.position.set(this.player.position.x - 0.63, 0.68, this.player.position.z + 0.02);
+      this.flashlightTarget.position.set(this.player.position.x - 0.82, 0.98, -9);
+    } else {
+      this.flashlight.position.set(this.playerX + 0.32 + Math.sin(this.time * 8) * 0.04, 1.28 * torchSway + this.playerY, state.distance + 0.4);
+      this.flashlightTarget.position.set(this.playerX + Math.sin(this.time * 4.5) * 0.28, 1 + Math.cos(this.time * 5.4) * 0.13, state.distance + 22);
+    }
     const sanityFlicker = state.san < 38 && Math.sin(this.time * 21) > 0.84 ? 0.37 : 1;
     this.flashlight.intensity = (state.flashlightIntensity || 54) * sanityFlicker + this.strobe * 95;
-    this.flashlightBeam.position.set(this.flashlight.position.x, this.flashlight.position.y, this.flashlight.position.z + 12.4);
+    this.flashlightBeam.position.set(this.flashlight.position.x, this.flashlight.position.y, this.flashlight.position.z + (this.isTitle ? -12.4 : 12.4));
+    this.flashlightBeam.rotation.x = this.isTitle ? -Math.PI / 2 : Math.PI / 2;
     this.flashlightBeam.scale.set(0.9 + Math.sin(this.time * 5.2) * 0.035, 1, 0.92 + Math.sin(this.time * 4.1) * 0.025);
     this.flashlightBeam.material.opacity = (this.blackout ? 0.075 : 0.047) * (0.75 + sanityFlicker * 0.25);
     for (const mote of this.dustMotes) {
@@ -786,6 +1371,7 @@ export class World {
     this.ambientFlash.intensity = this.strobe * 8;
     this.lamps.forEach((lamp, index) => {
       lamp.light.position.z = state.distance - (state.distance % 18) + lamp.zOffset;
+      lamp.fixture.position.z = lamp.light.position.z;
       const wave = Math.sin(this.time * 8.6 + lamp.phase) * Math.sin(this.time * 23.4 + lamp.phase * 2);
       let flicker = wave > 0.78 ? 0.16 : wave > 0.62 ? 1.36 : wave > 0.48 ? 0.61 : 1;
       if (this.biomeIndex === 5 && index === 1) flicker = 0.42 + Math.sin(this.time * 8.5) * 0.45;
@@ -830,14 +1416,19 @@ export class World {
 
   showTitle() {
     this.isTitle = true;
-    this.player.visible = false;
-    this.monster.visible = false;
-    this.camera.position.set(0.22, 2.5, -6.5);
-    this.camera.lookAt(0.4, 1.8, 6);
+    this.player.visible = true;
+    this.monster.visible = true;
+    this.titleStage.visible = true;
+    this.segments.forEach(segment => { segment.group.visible = false; });
+    this.camera.fov = 50;
+    this.camera.position.set(-0.12, 1.58, -1.52);
+    this.camera.lookAt(0.2, 1.46, 2.4);
   }
 
   startRun() {
     this.isTitle = false;
+    this.titleStage.visible = false;
+    this.segments.forEach(segment => { segment.group.visible = true; });
     for (const entry of this.obstaclePool) this.releaseObstacle(entry);
     for (const entry of this.pickupPool) this.releasePickup(entry);
     this.blackout = false;

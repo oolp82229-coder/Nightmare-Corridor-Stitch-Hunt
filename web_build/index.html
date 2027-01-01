@@ -91,30 +91,45 @@
       </div>
 
       <section id="title-screen" class="screen title-screen">
-        <div class="title-copy">
+        <nav class="title-toolbar" aria-label="Main menu">
+          <div class="toolbar-actions">
+            <button data-open="settings" data-i18n="settings">⚙ SETTINGS</button>
+            <button data-open="leaderboard" data-i18n="leaderboard">♜ LEADERBOARD</button>
+            <button data-open="lore" data-i18n="archives">▤ HORROR ARCHIVES</button>
+          </div>
+          <div class="toolbar-actions toolbar-right">
+            <button id="sfx-toggle" type="button" aria-label="Toggle sound effects">SFX · ON</button>
+            <label class="language-control" for="language-select">
+              <span data-i18n="language">LANGUAGE</span>
+              <select id="language-select" aria-label="Language">
+                <option value="en">EN</option>
+                <option value="zh-TW">繁中</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+              </select>
+            </label>
+          </div>
+        </nav>
+        <div class="title-center">
           <p class="kicker" data-i18n="title_kicker">A NIGHTMARE YOU CAN'T OUTRUN</p>
-          <h1 data-i18n="title">NIGHTMARE CORRIDOR:<br><em>STITCH HUNT</em></h1>
+          <h1 data-i18n="title">NIGHTMARE CORRIDOR: STITCH HUNT</h1>
           <p class="subtitle" data-i18n="subtitle">Don't look back. It learned your footsteps.</p>
-          <div class="title-record"><span data-i18n="personal_best">PERSONAL BEST</span><strong id="title-best">0</strong><small>m</small></div>
+          <div class="character-select" role="group" aria-label="Choose a survivor">
+            <button class="character-card active" data-character="male" type="button">
+              <span class="character-mark male-mark" aria-hidden="true">林</span>
+              <span class="character-copy"><b data-i18n="male_character">LIN MO</b><small data-i18n="male_role">INVESTIGATOR</small></span>
+              <span class="selection-mark" aria-hidden="true">✓</span>
+            </button>
+            <button class="character-card" data-character="female" type="button">
+              <span class="character-mark female-mark" aria-hidden="true">蘇</span>
+              <span class="character-copy"><b data-i18n="female_character">SU WAN</b><small data-i18n="female_role">SURVIVOR</small></span>
+              <span class="selection-mark" aria-hidden="true">✓</span>
+            </button>
+          </div>
         </div>
-        <div class="menu-panel">
-          <div class="menu-row language-row">
-            <label for="language-select" data-i18n="language">LANGUAGE</label>
-            <select id="language-select" aria-label="Language">
-              <option value="en">English</option>
-              <option value="zh-TW">繁體中文</option>
-              <option value="ja">日本語</option>
-              <option value="ko">한국어</option>
-            </select>
-          </div>
-          <div class="menu-row">
-            <span class="menu-label" data-i18n="survivor">SURVIVOR</span>
-            <div class="segmented">
-              <button data-character="male" class="active">LEON</button>
-              <button data-character="female">CLAIRE</button>
-            </div>
-          </div>
-          <div class="menu-row">
+        <div class="title-footer">
+          <div class="title-best"><span data-i18n="personal_best">PERSONAL BEST</span><strong id="title-best">0</strong><small>m</small></div>
+          <div class="difficulty-block">
             <span class="menu-label" data-i18n="difficulty">DIFFICULTY</span>
             <div class="segmented difficulty-options">
               <button data-difficulty="easy" data-i18n="easy">EASY</button>
@@ -124,11 +139,6 @@
           </div>
           <p id="difficulty-description" class="difficulty-description"></p>
           <button id="start-button" class="primary-button" data-i18n="start">START GAME</button>
-          <div class="utility-row">
-            <button data-open="settings" data-i18n="settings">⚙ SETTINGS</button>
-            <button data-open="leaderboard" data-i18n="leaderboard">♜ LEADERBOARD</button>
-            <button data-open="lore" data-i18n="archives">▤ ARCHIVES</button>
-          </div>
           <p class="controls-hint" data-i18n="controls_hint">A/D or ←/→ move · W/↑ jump · S/↓ slide · Space strobe · swipe to move</p>
         </div>
       </section>
@@ -147,7 +157,7 @@
           <p class="kicker" data-i18n="qte_kicker">IT HAS YOU</p>
           <h2 data-i18n="qte_title">BREAK FREE!</h2>
           <p data-i18n="qte_hint">Tap, press Space, or swipe — now!</p>
-          <strong id="qte-timer">1.20</strong>
+          <strong id="qte-timer">2.20</strong>
           <div class="meter-track"><i id="qte-fill"></i></div>
           <button id="qte-button" class="primary-button" data-i18n="qte_button">MASH TO ESCAPE</button>
         </div>

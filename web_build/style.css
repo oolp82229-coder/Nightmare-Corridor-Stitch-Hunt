@@ -44,17 +44,42 @@ button { color: inherit; }
 #flash { z-index: 3; background: #ecf8ff; opacity: 0; transition: opacity .08s linear; }
 .screen { position: absolute; z-index: 5; inset: 0; display: flex; align-items: center; justify-content: center; padding: calc(20px + var(--safe-top)) 20px calc(18px + var(--safe-bottom)); }
 .hidden { display: none !important; }
-.title-screen { justify-content: space-between; gap: clamp(24px, 6vw, 104px); padding-inline: clamp(22px, 8vw, 140px); background: linear-gradient(90deg, rgba(4, 6, 10, .84), rgba(4, 6, 10, .25) 53%, rgba(4, 6, 10, .38)), linear-gradient(0deg, #04050980, transparent 35%); }
-.title-copy { width: min(58%, 700px); align-self: center; padding-bottom: 4vh; text-shadow: 0 4px 24px #000; }
+.title-screen { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; justify-items: center; gap: 0; padding: calc(20px + var(--safe-top)) clamp(16px, 4vw, 64px) calc(16px + var(--safe-bottom)); background: linear-gradient(180deg, rgba(3, 5, 9, .74), rgba(3, 5, 9, .08) 35%, rgba(3, 5, 9, .22) 60%, rgba(3, 5, 9, .88)); }
+.title-toolbar { display: flex; width: min(100%, 1500px); justify-content: space-between; align-items: flex-start; gap: 14px; }
+.toolbar-actions { display: flex; gap: 7px; }
+.toolbar-actions > button, .language-control { min-height: 36px; padding: 8px 12px; border: 1px solid #becbd42c; background: #070a0db8; color: #d3d9dc; box-shadow: inset 0 1px #ffffff08, 0 4px 15px #0005; cursor: pointer; font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: .07em; backdrop-filter: blur(7px); }
+.toolbar-actions > button:hover { border-color: #9c454d; color: #fff1ed; }
+.toolbar-right { align-items: center; }
+.language-control { display: flex; align-items: center; gap: 8px; cursor: default; }
+.language-control span { color: #9faab5; font-size: 9px; }
+.language-control select { min-width: 62px; max-width: 92px; padding: 2px 6px; border: 0; color: #e8edef; background: transparent; font-size: 11px; }
+.title-center { width: min(100%, 1060px); min-width: 0; align-self: center; padding: 3vh 12px 0; text-align: center; text-shadow: 0 4px 28px #000; }
 .kicker, .eyebrow { margin: 0; color: #e48d91; font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 600; letter-spacing: .22em; line-height: 1.45; }
-.title-copy h1 { max-width: 760px; margin: 15px 0 12px; color: #f3efe6; background: linear-gradient(180deg, #fff8e9 4%, #d7d0c3 42%, #8c8580 55%, #f5e1c0 70%, #8e3f42 100%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 1px #160c0c) drop-shadow(0 9px 18px #000); font-size: clamp(48px, 7.25vw, 106px); font-weight: 900; letter-spacing: -.035em; line-height: .85; text-wrap: balance; white-space: pre-line; }
-.title-copy h1 em { color: #ce4a51; background: linear-gradient(180deg, #ffdbd2 0%, #a9303b 46%, #5f1721 62%, #e17a69 90%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-style: normal; }
-html[lang="zh-TW"] .title-copy h1 { max-width: none; font-size: clamp(24px, 4.2vw, 54px); letter-spacing: 0; white-space: nowrap; }
+.title-center h1 { width: 100%; margin: 12px auto 8px; overflow: visible; color: #d7f4ff; background: linear-gradient(180deg, #f3fdff 0%, #8de4f4 34%, #39a5ce 62%, #b8d5d4 72%, #743c48 100%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 8px #48b9dd73) drop-shadow(0 6px 16px #000); font-size: clamp(22px, 4vw, 53px); font-weight: 900; letter-spacing: .005em; line-height: 1.08; white-space: nowrap; }
+html[lang="zh-TW"] .title-center h1 { font-size: clamp(20px, 4.2vw, 58px); letter-spacing: .015em; }
+html[lang="ja"] .title-center h1, html[lang="ko"] .title-center h1 { font-size: clamp(18px, 3.2vw, 44px); }
 .subtitle { margin: 0; color: #b6b8bf; font-family: "IBM Plex Mono", monospace; font-size: clamp(10px, 1.1vw, 13px); letter-spacing: .07em; text-transform: uppercase; }
-.title-record { display: flex; align-items: baseline; gap: 9px; margin-top: 40px; color: #9ea6b1; font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: .12em; }
-.title-record strong { color: #e3c88a; font-size: 19px; }
-.title-record small { margin-left: -7px; }
-.menu-panel { width: min(385px, 39vw); padding: 21px; border: 1px solid rgba(208, 220, 232, .18); background: linear-gradient(140deg, rgba(12, 15, 21, .94), rgba(7, 9, 14, .87)); box-shadow: 0 22px 80px #0009, inset 0 1px #ffffff0c; backdrop-filter: blur(14px); }
+.character-select { display: flex; justify-content: center; gap: 12px; margin: clamp(22px, 4vh, 40px) auto 0; }
+.character-card { display: grid; grid-template-columns: 58px 1fr 22px; align-items: center; gap: 12px; width: min(250px, 42vw); min-height: 76px; padding: 9px 13px; border: 1px solid #b7c8d437; background: linear-gradient(115deg, #10171dcc, #06090dbd); color: #c6d0d8; cursor: pointer; text-align: left; box-shadow: inset 0 1px #ffffff0a, 0 8px 26px #0005; backdrop-filter: blur(7px); transition: border-color .16s, background .16s, transform .16s; }
+.character-card:hover { transform: translateY(-2px); border-color: #7fb8c8a8; }
+.character-card.active { border-color: #68c4d7; background: linear-gradient(115deg, #12303bcf, #12151ba8); box-shadow: inset 0 0 20px #49b6cf20, 0 0 18px #3fa6c326; }
+.character-mark { display: grid; width: 54px; height: 56px; place-items: center; border: 1px solid #aeb9bd55; background: radial-gradient(ellipse at 50% 32%, #9a807b 0 13%, #332c31 14% 34%, #15171b 35%); color: #e5e3db; font-size: 18px; font-weight: 800; text-shadow: 0 1px 5px #000; }
+.female-mark { background: radial-gradient(ellipse at 50% 32%, #b38c82 0 13%, #472d34 14% 36%, #17171b 37%); }
+.character-copy { display: flex; flex-direction: column; gap: 5px; }
+.character-copy b { color: #f0ece4; font-family: "IBM Plex Mono", monospace; font-size: 13px; letter-spacing: .08em; }
+.character-copy small { color: #98aab5; font-family: "IBM Plex Mono", monospace; font-size: 8px; letter-spacing: .1em; }
+.selection-mark { color: #7ee6d7; opacity: 0; font-size: 16px; }
+.character-card.active .selection-mark { opacity: 1; }
+.title-footer { display: flex; flex-direction: column; align-items: center; width: min(100%, 520px); padding-bottom: 3px; }
+.title-best { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; color: #9ea6b1; font-family: "IBM Plex Mono", monospace; font-size: 9px; letter-spacing: .12em; }
+.title-best strong { color: #e3c88a; font-size: 16px; }
+.title-best small { margin-left: -7px; }
+.difficulty-block { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 9px; }
+.difficulty-block .menu-label { color: #b2bec6; }
+.difficulty-options { min-width: 244px; }
+.title-footer .difficulty-description { min-height: 17px; margin: 0 0 7px; color: #aab4bd; font-size: 11px; text-align: center; }
+.title-footer .primary-button { width: min(100%, 360px); min-height: 52px; border-color: #ed6670; background: linear-gradient(180deg, #a92936eF, #4a1019f2); box-shadow: inset 0 1px #ffffff24, 0 0 22px #9d1c2a52, 0 8px 24px #0008; font-size: 13px; letter-spacing: .2em; }
+.title-footer .controls-hint { margin: 9px 0 0; }
 .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .menu-label, .menu-row label, .setting-block > span, .setting-row > span { color: #aeb8c3; font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 500; letter-spacing: .12em; }
 select { max-width: 170px; padding: 7px 25px 7px 9px; border: 1px solid #48505c; border-radius: 2px; color: #e9e9e5; background: #15181e; font-size: 13px; }
@@ -157,27 +182,44 @@ tr.player-row td { color: #ffe19a; background: #401b2040; }
 .utility-modal > .secondary-button { margin-top: 12px; }
 
 @media (max-width: 800px) {
-  .title-screen { justify-content: center; gap: 12px; padding-inline: 18px; background: linear-gradient(90deg, rgba(3, 4, 8, .65), rgba(3, 4, 8, .4)); }
-  .title-copy { width: min(55%, 500px); align-self: center; }
-  .title-copy h1 { font-size: clamp(42px, 8vw, 68px); }
-  .menu-panel { width: min(360px, 47vw); padding: 15px; }
-  .title-record { margin-top: 23px; }
-  .controls-hint { font-size: 8px; }
+  .title-screen { padding-inline: 14px; }
+  .title-toolbar { gap: 8px; }
+  .toolbar-actions { gap: 4px; }
+  .toolbar-actions > button, .language-control { min-height: 33px; padding: 7px 8px; font-size: 9px; }
+  .toolbar-actions > button { letter-spacing: .02em; }
+  .title-center { padding-top: 0; }
+  .character-select { margin-top: 24px; }
 }
 @media (max-width: 620px) {
-  .title-screen { flex-direction: column; align-items: stretch; justify-content: center; gap: 14px; overflow: auto; padding: calc(17px + var(--safe-top)) 15px calc(15px + var(--safe-bottom)); }
-  .title-copy { width: 100%; padding: 0; }
-  .title-copy h1 { max-width: 520px; margin: 8px 0 8px; font-size: clamp(39px, 11vw, 62px); line-height: .89; }
-  .title-copy .kicker { font-size: 8px; }
-  .subtitle { max-width: 340px; font-size: 9px; }
-  .title-record { margin-top: 11px; }
-  .menu-panel { width: 100%; max-width: 470px; align-self: center; padding: 13px; }
-  .menu-row { margin-bottom: 9px; }
-  .menu-label, .menu-row label { font-size: 9px; }
-  .difficulty-description { min-height: 20px; margin: -3px 0 8px; font-size: 11px; }
-  .primary-button { min-height: 43px; }
-  .utility-row { margin-top: 7px; }
-  .controls-hint { margin-top: 8px; font-size: 8px; }
+  .title-screen { padding: calc(10px + var(--safe-top)) 9px calc(9px + var(--safe-bottom)); }
+  .title-toolbar { align-items: flex-start; }
+  .title-screen > * { min-width: 0; }
+  .toolbar-actions { min-width: 0; flex-wrap: nowrap; gap: 2px; }
+  .toolbar-actions:first-child { flex: 1; }
+  .toolbar-actions > button { min-width: 0; min-height: 30px; padding: 5px 3px; font-size: 7px; letter-spacing: -.025em; white-space: nowrap; }
+  .toolbar-right { flex-wrap: nowrap; }
+  .language-control { gap: 3px; padding-inline: 5px; }
+  .language-control span { display: none; }
+  .language-control select { min-width: 54px; padding: 1px 2px; font-size: 10px; }
+  .title-center { padding: 0; }
+  .title-center > .kicker { font-size: 8px; letter-spacing: .12em; }
+  .title-center h1 { width: 100%; margin: 8px auto 7px; font-size: clamp(14px, 4vw, 25px); }
+  html[lang="zh-TW"] .title-center h1 { font-size: clamp(14px, 4.3vw, 25px); }
+  html[lang="ja"] .title-center h1, html[lang="ko"] .title-center h1 { font-size: clamp(14px, 3.8vw, 24px); }
+  .subtitle { max-width: 90vw; margin-inline: auto; font-size: 8px; }
+  .character-select { gap: 7px; margin-top: 16px; }
+  .character-card { grid-template-columns: 40px 1fr 15px; gap: 7px; width: min(47vw, 190px); min-height: 61px; padding: 6px; }
+  .character-mark { width: 38px; height: 46px; font-size: 15px; }
+  .character-copy b { font-size: 10px; }
+  .character-copy small { font-size: 7px; }
+  .title-footer { width: min(100%, 430px); }
+  .title-best { margin-bottom: 5px; font-size: 8px; }
+  .difficulty-block { gap: 7px; margin-bottom: 4px; }
+  .difficulty-options { min-width: min(244px, 68vw); }
+  .difficulty-options button { min-height: 27px; padding: 4px 6px; font-size: 8px; }
+  .title-footer .difficulty-description { min-height: 15px; font-size: 9px; }
+  .title-footer .primary-button { min-height: 45px; font-size: 11px; }
+  .title-footer .controls-hint { margin-top: 5px; font-size: 7px; }
   .touch-controls:not(.hidden) { display: flex; }
   .hud { padding-top: calc(9px + var(--safe-top)); padding-inline: 12px; }
   .hud-top { gap: 12px; min-height: 56px; }
@@ -206,11 +248,12 @@ tr.player-row td { color: #ffe19a; background: #401b2040; }
   .lore-entry p { font-size: 13px; }
 }
 @media (max-height: 570px) and (min-width: 621px) {
-  .title-screen { padding-block: 10px; }
-  .title-copy h1 { font-size: 52px; }
-  .title-record { margin-top: 15px; }
-  .menu-panel { padding: 12px; }
-  .menu-row { margin-bottom: 7px; }
+  .title-screen { padding-block: calc(7px + var(--safe-top)) 7px; }
+  .title-center h1 { margin-block: 6px; font-size: clamp(24px, 4vw, 42px); }
+  .character-select { margin-top: 10px; }
+  .character-card { min-height: 56px; }
+  .title-best { margin-bottom: 3px; }
+  .title-footer .controls-hint { margin-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
