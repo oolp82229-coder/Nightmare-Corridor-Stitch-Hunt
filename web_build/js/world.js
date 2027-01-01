@@ -1,8 +1,31 @@
 import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { CONFIG } from "./config.js";
 
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 const shared = {};
+const FilmLookShader = {
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uStrength: { value: 0.22 } },
+  vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform float uTime;
+    uniform float uStrength;
+    varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+    void main(){
+      vec4 color=texture2D(tDiffuse,vUv);
+      float edge=distance(vUv,vec2(0.5));
+      float vignette=1.0-smoothstep(0.22,0.82,edge*1.35);
+      float grain=(hash(floor(vUv*vec2(900.0,600.0)+uTime*53.0))-0.5)*0.035;
+      color.rgb*=mix(0.58,1.0,vignette);
+      color.rgb+=grain*uStrength;
+      gl_FragColor=color;
+    }`
+};
 
 function boxGeometry(w, h, d) {
   const key = `box-${w}-${h}-${d}`;
@@ -11,6 +34,88 @@ function boxGeometry(w, h, d) {
 
 function material(color, roughness = 0.82, metalness = 0.04, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+}
+
+function surfaceMaps(size, kind, renderer) {
+  const canvases = [document.createElement("canvas"), document.createElement("canvas"), document.createElement("canvas")];
+  for (const canvas of canvases) {
+    canvas.width = size;
+    canvas.height = size;
+  }
+  const [diffuse, bump, roughness] = canvases;
+  const d = diffuse.getContext("2d");
+  const b = bump.getContext("2d");
+  const r = roughness.getContext("2d");
+  const base = kind === "floor" ? 148 : kind === "metal" ? 132 : 160;
+  d.fillStyle = `rgb(${base},${base - 7},${base - 5})`;
+  d.fillRect(0, 0, size, size);
+  b.fillStyle = "rgb(132,132,132)";
+  b.fillRect(0, 0, size, size);
+  r.fillStyle = `rgb(${kind === "floor" ? 126 : kind === "metal" ? 188 : 216},${kind === "floor" ? 126 : kind === "metal" ? 188 : 216},${kind === "floor" ? 126 : kind === "metal" ? 188 : 216})`;
+  r.fillRect(0, 0, size, size);
+  const tile = size / (kind === "floor" ? 4 : 3);
+  for (let x = 0; x <= size; x += tile) {
+    d.fillStyle = "#51484a";
+    d.fillRect(x, 0, Math.max(2, size / 420), size);
+    b.fillStyle = "#555";
+    b.fillRect(x, 0, Math.max(2, size / 420), size);
+    r.fillStyle = "#e2e2e2";
+    r.fillRect(x, 0, Math.max(2, size / 420), size);
+  }
+  for (let y = 0; y <= size; y += tile) {
+    d.fillStyle = "#51484a";
+    d.fillRect(0, y, size, Math.max(2, size / 420));
+    b.fillStyle = "#555";
+    b.fillRect(0, y, size, Math.max(2, size / 420));
+    r.fillStyle = "#e2e2e2";
+    r.fillRect(0, y, size, Math.max(2, size / 420));
+  }
+  for (let i = 0; i < (kind === "metal" ? 42 : 90); i += 1) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const radius = size * (0.008 + Math.random() * 0.045);
+    const stain = kind === "metal" ? `rgba(92,35,23,${0.04 + Math.random() * 0.15})` : `rgba(30,18,19,${0.03 + Math.random() * 0.17})`;
+    d.fillStyle = stain;
+    d.beginPath();
+    d.ellipse(x, y, radius, radius * (0.2 + Math.random() * 0.8), Math.random() * 3, 0, Math.PI * 2);
+    d.fill();
+    b.fillStyle = `rgba(${Math.random() > 0.5 ? 210 : 45},${Math.random() > 0.5 ? 210 : 45},${Math.random() > 0.5 ? 210 : 45},0.24)`;
+    b.beginPath();
+    b.ellipse(x, y, radius, radius * 0.32, Math.random() * 3, 0, Math.PI * 2);
+    b.fill();
+    if (kind === "floor" && i % 4 === 0) {
+      r.fillStyle = "rgba(35,35,35,0.6)";
+      r.beginPath();
+      r.ellipse(x, y, radius * 1.4, radius * 0.38, Math.random() * 3, 0, Math.PI * 2);
+      r.fill();
+      d.fillStyle = "rgba(118,17,26,0.21)";
+      d.beginPath();
+      d.ellipse(x, y, radius * 0.8, radius * 0.25, Math.random() * 3, 0, Math.PI * 2);
+      d.fill();
+    }
+  }
+  if (kind === "wall") {
+    for (let i = 0; i < 28; i += 1) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      d.strokeStyle = "rgba(42,35,36,0.7)";
+      d.lineWidth = Math.max(2, size / 500);
+      d.beginPath();
+      d.moveTo(x, y);
+      d.lineTo(x + (Math.random() - 0.5) * size * 0.08, y + size * (0.025 + Math.random() * 0.05));
+      d.lineTo(x + (Math.random() - 0.5) * size * 0.1, y + size * (0.06 + Math.random() * 0.08));
+      d.stroke();
+    }
+  }
+  const makeTexture = (canvas, color) => {
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(kind === "floor" ? 2 : 1.4, kind === "floor" ? 8 : 2);
+    texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    if (color) texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  };
+  return { map: makeTexture(diffuse, true), bumpMap: makeTexture(bump, false), roughnessMap: makeTexture(roughness, false) };
 }
 
 export class World {
@@ -29,6 +134,7 @@ export class World {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.24;
     this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x08090d);
     this.scene.fog = new THREE.FogExp2(0x170b11, CONFIG.difficulties.normal.fog);
@@ -56,6 +162,8 @@ export class World {
     this.buildActors();
     this.buildPools();
     this.setBiome(0);
+    if (quality === "cinematic") this.createPostProcessing();
+    this.refreshQuality(quality);
     this.onResize = () => this.resize();
     window.addEventListener("resize", this.onResize);
     this.prewarm();
@@ -70,7 +178,40 @@ export class World {
     this.flashlight = new THREE.SpotLight(0xdcecff, 54, 45, Math.PI / 6, 0.5, 1.35);
     this.flashlight.position.set(0.32, 1.2, 0.45);
     this.flashlight.target = this.flashlightTarget;
+    this.flashlight.castShadow = true;
+    this.flashlight.shadow.mapSize.set(1024, 1024);
+    this.flashlight.shadow.camera.near = 0.5;
+    this.flashlight.shadow.camera.far = 46;
+    this.flashlight.shadow.bias = -0.00015;
     this.scene.add(this.flashlight);
+    this.flashlightBeam = new THREE.Mesh(
+      new THREE.ConeGeometry(3.2, 25, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xc6dcff, transparent: true, opacity: 0.047, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
+    );
+    this.flashlightBeam.userData.noShadow = true;
+    this.flashlightBeam.rotation.x = Math.PI / 2;
+    this.flashlightBeam.position.set(0, 1.2, 12.5);
+    this.scene.add(this.flashlightBeam);
+    this.rainPositions = new Float32Array(48 * 6);
+    this.rainGeometry = new THREE.BufferGeometry();
+    this.rainGeometry.setAttribute("position", new THREE.BufferAttribute(this.rainPositions, 3).setUsage(THREE.DynamicDrawUsage));
+    this.rain = new THREE.LineSegments(
+      this.rainGeometry,
+      new THREE.LineBasicMaterial({ color: 0x9fc8df, transparent: true, opacity: 0.19, depthWrite: false })
+    );
+    this.scene.add(this.rain);
+    this.dustMotes = [];
+    const moteMaterial = new THREE.MeshBasicMaterial({ color: 0xd3e7ed, transparent: true, opacity: 0.52, depthWrite: false });
+    for (let i = 0; i < 36; i += 1) {
+      const mote = new THREE.Mesh(new THREE.SphereGeometry(0.018 + Math.random() * 0.022, 5, 4), moteMaterial);
+      mote.userData.noShadow = true;
+      mote.userData.phase = Math.random() * Math.PI * 2;
+      mote.userData.baseX = (Math.random() - 0.5) * 5.2;
+      mote.userData.baseY = 0.35 + Math.random() * 4.1;
+      mote.userData.baseZ = 2 + Math.random() * 22;
+      this.scene.add(mote);
+      this.dustMotes.push(mote);
+    }
     this.lamps = [];
     for (let i = 0; i < 4; i += 1) {
       const fixture = new THREE.Group();
@@ -95,6 +236,10 @@ export class World {
     this.wallMat = material(0x33262b, 0.86, 0.1);
     this.ceilingMat = material(0x17171c, 0.93, 0.02);
     this.trimMat = material(0x645058, 0.36, 0.62, { emissive: 0x230f18 });
+    this.floorMat.bumpScale = 0.075;
+    this.wallMat.bumpScale = 0.11;
+    this.trimMat.bumpScale = 0.035;
+    this.surfaceMaterials = { floor: this.floorMat, wall: this.wallMat, ceiling: this.ceilingMat, metal: this.trimMat };
     this.laneMat = new THREE.MeshBasicMaterial({ color: 0x6d3034, transparent: true, opacity: 0.56 });
     this.riftMat = new THREE.MeshBasicMaterial({ color: 0x8e3156, transparent: true, opacity: 0.52, side: THREE.DoubleSide });
     for (let i = 0; i < CONFIG.segmentCount; i += 1) {
@@ -122,6 +267,21 @@ export class World {
       const pipes = new THREE.Mesh(boxGeometry(0.16, 0.16, CONFIG.segmentLength - 1), this.trimMat);
       pipes.position.set(i % 2 ? 4.43 : -4.43, 4.9, 0);
       group.add(pipes);
+      const columnMaterial = this.trimMat;
+      for (const x of [-4.47, 4.47]) {
+        const column = new THREE.Mesh(boxGeometry(0.22, 5.1, 0.38), columnMaterial);
+        column.position.set(x, 2.45, i % 2 ? -4.1 : 4.1);
+        group.add(column);
+        const capital = new THREE.Mesh(boxGeometry(0.5, 0.2, 0.52), columnMaterial);
+        capital.position.set(x, 4.94, i % 2 ? -4.1 : 4.1);
+        group.add(capital);
+      }
+      const crossBeam = new THREE.Mesh(boxGeometry(CONFIG.corridorWidth, 0.24, 0.3), this.ceilingMat);
+      crossBeam.position.set(0, 4.95, i % 2 ? -5.8 : 5.8);
+      group.add(crossBeam);
+      const drip = new THREE.Mesh(boxGeometry(0.045, 1.25, 0.045), this.trimMat);
+      drip.position.set(i % 2 ? -3.1 : 3.2, 4.15, i % 2 ? 2 : -2);
+      group.add(drip);
       group.position.z = i * CONFIG.segmentLength;
       this.scene.add(group);
       this.segments.push({ group, floor, left, right, ceiling, stripes: group.children.filter(child => child.geometry === boxGeometry(0.035, 0.012, CONFIG.segmentLength - 0.8)) });
@@ -140,12 +300,26 @@ export class World {
   buildActors() {
     this.player = new THREE.Group();
     this.playerBody = new THREE.Group();
+    this.playerArms = [];
+    this.playerLegs = [];
     const coat = material(0x252a31, 0.92, 0.02);
+    coat.bumpScale = 0.045;
     const skin = material(0x8a6c68, 0.88, 0);
     const stitch = material(0x8d3f49, 0.5, 0.15, { emissive: 0x340a13 });
     const torso = new THREE.Mesh(boxGeometry(0.76, 1.02, 0.43), coat);
+    torso.castShadow = true;
+    torso.receiveShadow = true;
     torso.position.y = 1.08;
     this.playerBody.add(torso);
+    const backpack = new THREE.Mesh(boxGeometry(0.5, 0.62, 0.2), material(0x15191e, 0.94, 0.02));
+    backpack.position.set(0, 1.22, -0.31);
+    this.playerBody.add(backpack);
+    for (let fold = 0; fold < 5; fold += 1) {
+      const crease = new THREE.Mesh(boxGeometry(0.54 - fold * 0.035, 0.018, 0.012), material(0x55545a, 0.97));
+      crease.position.set(0, 0.72 + fold * 0.15, 0.224);
+      crease.rotation.z = (fold % 2 ? -1 : 1) * 0.035;
+      this.playerBody.add(crease);
+    }
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), skin);
     head.position.set(0, 1.79, 0.03);
     this.playerBody.add(head);
@@ -154,9 +328,11 @@ export class World {
       arm.position.set(side * 0.48, 1.12, 0.04);
       arm.rotation.z = side * -0.12;
       this.playerBody.add(arm);
+      this.playerArms.push(arm);
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.82, 8), coat);
       leg.position.set(side * 0.2, 0.43, -0.02);
       this.playerBody.add(leg);
+      this.playerLegs.push(leg);
       for (let j = 0; j < 3; j += 1) {
         const seam = new THREE.Mesh(boxGeometry(0.29, 0.025, 0.012), stitch);
         seam.position.set(side * 0.12, 0.84 + j * 0.12, 0.222);
@@ -170,9 +346,12 @@ export class World {
     this.player.add(this.playerBody);
     this.scene.add(this.player);
     this.playerCoat = coat;
+    this.surfaceMaterials.cloth = coat;
 
     this.monster = new THREE.Group();
     const flesh = material(0x5d363a, 0.5, 0.08, { emissive: 0x210509, emissiveIntensity: 0.6 });
+    flesh.bumpScale = 0.065;
+    this.surfaceMaterials.flesh = flesh;
     const bone = material(0x9b8580, 0.72, 0.01);
     const eye = new THREE.MeshBasicMaterial({ color: 0xff293a });
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 1.2, 4, 8), flesh);
@@ -192,6 +371,28 @@ export class World {
       arm.rotation.z = (i % 2 ? -1 : 1) * 0.42;
       this.monster.add(arm);
     }
+    const claw = material(0xb9a39c, 0.38, 0.28);
+    for (let i = 0; i < 3; i += 1) {
+      const nail = new THREE.Mesh(new THREE.ConeGeometry(i === 1 ? 0.13 : 0.085, 0.58, 6), claw);
+      nail.position.set(0.85 + (i - 1) * 0.2, 0.28, 0.14);
+      nail.rotation.x = Math.PI / 2;
+      nail.rotation.z = (i - 1) * 0.12;
+      this.monster.add(nail);
+    }
+    const stapleMat = material(0xb7a6a0, 0.26, 0.72);
+    for (let i = 0; i < 7; i += 1) {
+      const staple = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 4, 8, Math.PI), stapleMat);
+      staple.position.set((i % 3 - 1) * 0.28, 0.72 + Math.floor(i / 3) * 0.42, 0.49);
+      staple.rotation.z = Math.PI;
+      this.monster.add(staple);
+    }
+    const veinMat = new THREE.MeshBasicMaterial({ color: 0xb61d39, transparent: true, opacity: 0.72 });
+    for (let i = 0; i < 5; i += 1) {
+      const vein = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.8 + (i % 2) * 0.25, 5), veinMat);
+      vein.position.set((i - 2) * 0.13, 1.17, 0.53);
+      vein.rotation.z = (i - 2) * 0.17;
+      this.monster.add(vein);
+    }
     this.monsterGlow = new THREE.PointLight(0xff263c, 2.6, 8, 1.8);
     this.monsterGlow.position.set(0, 1.8, 0.5);
     this.monster.add(this.monsterGlow);
@@ -207,6 +408,13 @@ export class World {
       fake: material(0xa358c9, 0.25, 0.12, { emissive: 0x712397, emissiveIntensity: 1.5, transparent: true, opacity: 0.72 }),
       glow: material(0xd5a64d, 0.18, 0.4, { emissive: 0x8b5014, emissiveIntensity: 1.8 })
     };
+    this.obstacleMaterials.stone.bumpScale = 0.1;
+    this.obstacleMaterials.rusty.bumpScale = 0.08;
+    this.obstacleMaterials.flesh.bumpScale = 0.06;
+    this.surfaceMaterials.metal = this.trimMat;
+    this.surfaceMaterials.stone = this.obstacleMaterials.stone;
+    this.surfaceMaterials.rusty = this.obstacleMaterials.rusty;
+    this.surfaceMaterials.obstacleFlesh = this.obstacleMaterials.flesh;
     const variants = {};
     for (const kind of ["guillotine", "noose", "pit", "zombie", "barricade", "bloodhand"]) {
       const group = new THREE.Group();
@@ -272,6 +480,7 @@ export class World {
         meshes[kind] = variant;
       }
       const fakeAura = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9, 0), this.obstacleMaterials.fake);
+      fakeAura.userData.noShadow = true;
       fakeAura.visible = false;
       root.add(fakeAura);
       this.scene.add(root);
@@ -280,6 +489,7 @@ export class World {
     this.pickupMaterial = material(0xbde9ef, 0.14, 0.55, { emissive: 0x316875, emissiveIntensity: 1.8 });
     for (let i = 0; i < 22; i += 1) {
       const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), this.pickupMaterial);
+      mesh.userData.noShadow = true;
       mesh.visible = false;
       this.scene.add(mesh);
       this.pickupPool.push({ mesh, active: false, kind: "battery", lane: 1, z: 0, collected: false });
@@ -287,6 +497,7 @@ export class World {
     this.particleMat = new THREE.MeshBasicMaterial({ color: 0xa5eaff, transparent: true, opacity: 0.86 });
     for (let i = 0; i < 40; i += 1) {
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.045, 5, 4), this.particleMat);
+      mesh.userData.noShadow = true;
       mesh.visible = false;
       this.scene.add(mesh);
       this.particles.push({ mesh, velocity: vec(0, 0, 0), life: 0 });
@@ -303,6 +514,62 @@ export class World {
     warmScene.clear();
   }
 
+  createPostProcessing() {
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.62,
+      0.58,
+      0.72
+    );
+    this.composer.addPass(this.bloomPass);
+    this.filmPass = new ShaderPass(FilmLookShader);
+    this.composer.addPass(this.filmPass);
+  }
+
+  refreshQuality(mode) {
+    const high = mode === "cinematic";
+    const size = high ? 1024 : 512;
+    for (const textureSet of this.surfaceTextureSets || []) {
+      for (const texture of Object.values(textureSet)) texture.dispose();
+    }
+    this.surfaceTextureSets = [];
+    const mapSets = {
+      floor: surfaceMaps(size, "floor", this.renderer),
+      wall: surfaceMaps(size, "wall", this.renderer),
+      metal: surfaceMaps(size, "metal", this.renderer),
+      flesh: surfaceMaps(size, "flesh", this.renderer)
+    };
+    this.surfaceTextureSets.push(...Object.values(mapSets));
+    for (const [kind, mat] of Object.entries(this.surfaceMaterials)) {
+      const maps = mapSets[
+        kind === "stone" || kind === "ceiling" || kind === "cloth" ? "wall" :
+          kind === "rusty" || kind === "metal" ? "metal" :
+            kind === "flesh" || kind === "obstacleFlesh" ? "flesh" : "floor"
+      ];
+      mat.map = maps.map;
+      mat.bumpMap = maps.bumpMap;
+      mat.roughnessMap = maps.roughnessMap;
+      mat.needsUpdate = true;
+    }
+    this.renderer.shadowMap.enabled = high;
+    this.flashlight.castShadow = high;
+    this.flashlight.shadow.mapSize.set(high ? 1024 : 512, high ? 1024 : 512);
+    this.flashlight.shadow.needsUpdate = true;
+    this.scene.traverse(object => {
+      if (!object.isMesh) return;
+      object.castShadow = high && !object.userData.noShadow;
+      object.receiveShadow = high;
+    });
+    this.flashlightBeam.visible = high;
+    this.rain.visible = high;
+    if (this.composer) {
+      this.bloomPass.enabled = high;
+      this.filmPass.enabled = high;
+    }
+  }
+
   setCharacter(character) {
     this.playerCoat.color.setHex(character === "female" ? 0x39252b : 0x252a31);
   }
@@ -310,19 +577,34 @@ export class World {
   resize() {
     const width = window.innerWidth;
     const height = window.innerHeight;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CONFIG.dprMax));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality === "power" ? 1 : CONFIG.dprMax));
     this.renderer.setSize(width, height, false);
+    this.composer?.setPixelRatio(this.renderer.getPixelRatio());
+    this.composer?.setSize(width, height);
+    this.bloomPass?.setSize(width, height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   }
 
   setQuality(mode) {
+    if (mode === this.quality) return;
     this.quality = mode;
+    if (mode === "cinematic" && !this.composer) this.createPostProcessing();
+    else if (mode === "power" && this.composer) {
+      this.composer.dispose();
+      this.composer = null;
+      this.bloomPass = null;
+      this.filmPass = null;
+    }
     const cap = mode === "power" ? 1 : CONFIG.dprMax;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    this.composer?.setPixelRatio(this.renderer.getPixelRatio());
+    this.composer?.setSize(window.innerWidth, window.innerHeight);
+    this.bloomPass?.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMappingExposure = mode === "cinematic" ? 1.24 : 1.08;
     this.renderer.setClearColor(mode === "cinematic" ? 0x08090d : 0x06070a);
+    this.refreshQuality(mode);
   }
 
   setDifficulty(id) {
@@ -439,6 +721,13 @@ export class World {
     this.player.position.set(this.playerX, this.playerY, state.distance);
     this.playerBody.rotation.z = state.sliding ? -0.28 : Math.sin(this.time * 9) * 0.022;
     this.playerBody.scale.y = state.sliding ? 0.58 : 1;
+    this.playerArms.forEach((arm, index) => {
+      arm.rotation.x = Math.sin(this.time * 13 + index * Math.PI) * (state.sliding ? 0.06 : 0.22);
+      arm.rotation.z = (index === 0 ? 1 : -1) * (0.12 + Math.sin(this.time * 13 + index * Math.PI) * 0.14);
+    });
+    this.playerLegs.forEach((leg, index) => {
+      leg.rotation.x = Math.sin(this.time * 13 + index * Math.PI) * (state.sliding ? 0.04 : 0.32);
+    });
     this.player.visible = true;
     this.monster.visible = true;
     if (this.isTitle) {
@@ -465,6 +754,34 @@ export class World {
     this.flashlightTarget.position.set(this.playerX + Math.sin(this.time * 4.5) * 0.28, 1 + Math.cos(this.time * 5.4) * 0.13, state.distance + 22);
     const sanityFlicker = state.san < 38 && Math.sin(this.time * 21) > 0.84 ? 0.37 : 1;
     this.flashlight.intensity = (state.flashlightIntensity || 54) * sanityFlicker + this.strobe * 95;
+    this.flashlightBeam.position.set(this.flashlight.position.x, this.flashlight.position.y, this.flashlight.position.z + 12.4);
+    this.flashlightBeam.scale.set(0.9 + Math.sin(this.time * 5.2) * 0.035, 1, 0.92 + Math.sin(this.time * 4.1) * 0.025);
+    this.flashlightBeam.material.opacity = (this.blackout ? 0.075 : 0.047) * (0.75 + sanityFlicker * 0.25);
+    for (const mote of this.dustMotes) {
+      mote.position.set(
+        this.playerX + mote.userData.baseX + Math.sin(this.time * 0.7 + mote.userData.phase) * 0.3,
+        mote.userData.baseY + Math.sin(this.time * 0.85 + mote.userData.phase) * 0.16,
+        (this.isTitle ? 0 : state.distance) + mote.userData.baseZ
+      );
+      mote.visible = !this.blackout || this.time % 0.42 < 0.09;
+    }
+    if (this.quality === "cinematic") {
+      const rainOrigin = this.isTitle ? 0 : state.distance;
+      for (let i = 0; i < 48; i += 1) {
+        const phase = (this.time * 8.5 + i * 0.73) % 25;
+        const x = this.playerX + Math.sin(i * 19.17) * 4.8;
+        const y = 5.2 - phase * 0.2;
+        const z = rainOrigin + 1 + (i * 7.31) % 24;
+        const offset = i * 6;
+        this.rainPositions[offset] = x;
+        this.rainPositions[offset + 1] = y;
+        this.rainPositions[offset + 2] = z;
+        this.rainPositions[offset + 3] = x - 0.055;
+        this.rainPositions[offset + 4] = y - 0.28;
+        this.rainPositions[offset + 5] = z + 0.09;
+      }
+      this.rainGeometry.attributes.position.needsUpdate = true;
+    }
     this.ambientFlash.position.set(this.playerX, 1.4, state.distance + 3);
     this.ambientFlash.intensity = this.strobe * 8;
     this.lamps.forEach((lamp, index) => {
@@ -503,7 +820,12 @@ export class World {
       particle.mesh.scale.setScalar(Math.max(0.05, particle.life));
       if (particle.life <= 0) particle.mesh.visible = false;
     }
-    this.renderer.render(this.scene, this.camera);
+    if (this.quality === "cinematic" && this.composer) {
+      this.filmPass.uniforms.uTime.value = this.time;
+      this.composer.render(dt);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   showTitle() {
@@ -523,6 +845,10 @@ export class World {
 
   dispose() {
     window.removeEventListener("resize", this.onResize);
+    this.composer?.dispose();
+    for (const textureSet of this.surfaceTextureSets) {
+      for (const texture of Object.values(textureSet)) texture.dispose();
+    }
     this.renderer.dispose();
     this.scene.traverse(object => {
       if (object.geometry && !Object.values(shared).includes(object.geometry)) object.geometry.dispose();

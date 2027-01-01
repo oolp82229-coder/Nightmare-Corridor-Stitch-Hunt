@@ -1,4 +1,4 @@
-import { AudioEngine } from "./audio.js";
+import { AudioManager } from "./audioManager.js";
 import { CONFIG } from "./config.js";
 import { Game } from "./game.js";
 import { InputManager } from "./input.js";
@@ -10,7 +10,7 @@ import { World } from "./world.js";
 const storage = new Storage();
 const locale = new Locale(storage.data.language || "en");
 const world = new World(document.querySelector("#world"), storage.data.settings.graphicsMode);
-const audio = new AudioEngine(storage.data.settings);
+const audio = new AudioManager(storage.data.settings);
 let game;
 const ui = new GameUI(locale, storage, {
   start: () => game.start(),
@@ -46,7 +46,12 @@ const ui = new GameUI(locale, storage, {
 game = new Game({ world, audio, ui, storage, locale });
 const input = new InputManager(storage.data.settings);
 
-document.querySelector("#start-button").addEventListener("pointerdown", () => audio.unlock(), { once: true });
+document.addEventListener("pointerdown", () => {
+  if (!audio.unlocked) void audio.unlock();
+}, { passive: true });
+document.addEventListener("keydown", () => {
+  if (!audio.unlocked) void audio.unlock();
+}, { passive: true });
 document.querySelector("#world").addEventListener("webglcontextlost", event => {
   event.preventDefault();
   ui.showToast("Graphics context lost. Reload the page to restore the corridor.", "#ff8b8b");

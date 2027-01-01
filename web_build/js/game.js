@@ -193,7 +193,7 @@ export class Game {
     if (action === "left" || action === "right") {
       const direction = action === "left" ? -1 : 1;
       this.state.lane = clamp(this.state.lane + direction * (this.state.invertTimer > 0 ? -1 : 1), 0, 2);
-      this.audio.play("ui", 0.45, 0.85);
+      this.audio.play("move", 0.58, 0.85);
       this.vibrate(8);
     } else if (action === "jump") {
       if (this.state.playerY <= 0.02) {
@@ -468,7 +468,7 @@ export class Game {
       const archive = CONFIG.lore.find(item => item.id === id);
       this.ui.showToast(archive ? this.locale.t("new_tape", { name: this.locale.t(archive.title) }) : this.locale.t("tape_duplicate"), "#e7a5ff");
     }
-    this.audio.play("pickup", 0.8);
+    this.audio.play(pickup.kind === "battery" ? "battery" : pickup.kind === "pill" ? "pill" : pickup.kind === "talisman" ? "talisman" : "pickup", 0.8);
   }
   step(dt) {
     if (this.mode !== "playing") return;
@@ -591,7 +591,7 @@ export class Game {
     if (this.jumpscareCooldown <= 0) {
       if (this.biomeIndex === 2 || this.state.san < 40) {
         this.state.jumpscareTimer = 0.42;
-        this.audio.play("impact", 0.86);
+        this.audio.play("scare", 0.86);
         this.state.shake = Math.max(this.state.shake, 0.62);
         this.jumpscareCooldown = rand(this.difficulty === "hard" ? 8 : 12, 18);
       } else {
@@ -617,7 +617,7 @@ export class Game {
       }
       if (this.accumulator > CONFIG.fixedStep * 2) this.accumulator = 0;
     }
-    this.audio.update(frameDt, this.state.danger);
+    this.audio.update(frameDt, this.state);
     this.state.mode = this.mode;
     this.state.flashAlpha = Math.max(this.state.flashAlpha, this.state.strobeFlash * 0.75);
     this.world.update(frameDt, this.worldState());
