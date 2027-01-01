@@ -33,6 +33,7 @@ export const CONFIG = Object.freeze({
   maxLeaderboard: 10,
   storagePrefix: "nc_stitch_hunt_",
   dprMax: 1.5,
+  obstacleHintDistance: 34,
   difficulties: {
     easy: { hp: 3, baseSpeed: 16.8, maxSpeed: 30.5, ramp: 0.0095, laneSpeed: 27, sanMultiplier: 0.7, scoreMultiplier: 1, obstacleSpacing: 1.18, fog: 0.008, fov: 66 },
     normal: { hp: 2, baseSpeed: 15.5, maxSpeed: 34.5, ramp: 0.0135, laneSpeed: 24, sanMultiplier: 1, scoreMultiplier: 1.25, obstacleSpacing: 1, fog: 0.012, fov: 62 },

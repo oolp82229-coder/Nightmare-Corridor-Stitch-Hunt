@@ -268,6 +268,19 @@ export class GameUI {
     } else {
       this.lastWarning = "";
     }
+    const obstacleHint = state.mode === "playing" ? state.obstacleHint : null;
+    const obstacleHintSlot = $("#obstacle-hint");
+    obstacleHintSlot.classList.toggle("hidden", !obstacleHint);
+    if (obstacleHint) {
+      const cue = obstacleHint.fake ? "obstacle_fake" : ({
+        barricade: "obstacle_jump",
+        noose: "obstacle_slide",
+        zombie: "obstacle_dodge",
+        bloodhand: "obstacle_dodge"
+      }[obstacleHint.kind] || "obstacle_dodge");
+      obstacleHintSlot.dataset.kind = obstacleHint.fake ? "fake" : obstacleHint.kind;
+      obstacleHintSlot.textContent = `${this.t(cue)} · ${Math.ceil(obstacleHint.distance)}m`;
+    } else obstacleHintSlot.removeAttribute("data-kind");
     const danger = Math.max(0, Math.min(1, state.danger || 0));
     const sanityVignette = state.san < 40 ? Math.min(0.82, (40 - state.san) / 42) : 0;
     $("#veins").style.opacity = String(Math.max(sanityVignette, danger * 0.46));
