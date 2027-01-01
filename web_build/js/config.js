@@ -35,9 +35,9 @@ export const CONFIG = Object.freeze({
   dprMax: 1.5,
   obstacleHintDistance: 34,
   difficulties: {
-    easy: { hp: 3, baseSpeed: 16.8, maxSpeed: 30.5, ramp: 0.0095, laneSpeed: 27, sanMultiplier: 0.7, fakeObstacleMultiplier: 0.65, scoreMultiplier: 1, obstacleSpacing: 1.35, fog: 0.008, fov: 66 },
-    normal: { hp: 2, baseSpeed: 15.5, maxSpeed: 34.5, ramp: 0.0135, laneSpeed: 24, sanMultiplier: 1, fakeObstacleMultiplier: 1, scoreMultiplier: 1.25, obstacleSpacing: 1, fog: 0.012, fov: 62 },
-    hard: { hp: 1, baseSpeed: 18, maxSpeed: 39, ramp: 0.0185, laneSpeed: 25, sanMultiplier: 1.42, fakeObstacleMultiplier: 1.45, scoreMultiplier: 1.75, obstacleSpacing: 0.78, fog: 0.019, fov: 58 }
+    easy: { hp: 3, baseSpeed: 16.8, maxSpeed: 30.5, ramp: 0.0095, laneSpeed: 27, sanMultiplier: 0.7, fakeObstacleMultiplier: 0.1, scoreMultiplier: 1, obstacleSpacing: 2.8, fog: 0.006, fov: 66 },
+    normal: { hp: 2, baseSpeed: 15.5, maxSpeed: 34.5, ramp: 0.0135, laneSpeed: 24, sanMultiplier: 1, fakeObstacleMultiplier: 0.16, scoreMultiplier: 1.25, obstacleSpacing: 2.2, fog: 0.009, fov: 62 },
+    hard: { hp: 1, baseSpeed: 18, maxSpeed: 39, ramp: 0.0185, laneSpeed: 25, sanMultiplier: 1.42, fakeObstacleMultiplier: 0.22, scoreMultiplier: 1.75, obstacleSpacing: 1.8, fog: 0.012, fov: 58 }
   },
   biomes: [
     { id: "slaughter", hue: "#5b1d25", fog: 0x170b11, floor: 0x292126, wall: 0x33262b, lamp: 0xff7c72, accent: "#d83e44" },
