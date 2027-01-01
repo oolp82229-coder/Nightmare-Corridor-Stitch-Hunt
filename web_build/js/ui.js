@@ -77,7 +77,10 @@ export class GameUI {
     for (const id of ["settings-modal", "leaderboard-modal", "lore-modal"]) {
       if (mode !== "title") $(`#${id}`).classList.add("hidden");
     }
-    if (mode === "title") this.closeModals();
+    if (mode === "title") {
+      this.closeModals();
+      this.clearNotifications();
+    }
   }
   anyModalOpen() {
     return ["settings-modal", "leaderboard-modal", "lore-modal"].some(id => !$(`#${id}`).classList.contains("hidden"));
@@ -94,6 +97,16 @@ export class GameUI {
   }
   closeModals() {
     document.querySelectorAll("#settings-modal, #leaderboard-modal, #lore-modal").forEach(modal => modal.classList.add("hidden"));
+  }
+  clearNotifications() {
+    this.toastQueue.length = 0;
+    this.toastTimer = 0;
+    this.lastWarning = "";
+    $("#toast-slot").replaceChildren();
+    const warning = $("#warning-slot");
+    warning.replaceChildren();
+    warning.classList.add("hidden");
+    warning.removeAttribute("data-kind");
   }
   updateSettings(settings) {
     $("#bgm-volume").value = String(Math.round(settings.bgmVolume * 100));
