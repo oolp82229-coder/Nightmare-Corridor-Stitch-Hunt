@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#08090d">
+    <meta name="description" content="Run from the thing stitched together beneath the corridor.">
+    <link rel="icon" href="data:,">
+    <title>Nightmare Corridor: Stitch Hunt</title>
+    <link rel="stylesheet" href="./style.css">
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        }
+      }
+    </script>
+    <script type="module" src="./js/main.js"></script>
+  </head>
+  <body>
+    <main id="game-shell">
+      <canvas id="world" aria-label="Nightmare Corridor game view"></canvas>
+      <div id="grain" aria-hidden="true"></div>
+      <div id="veins" aria-hidden="true">
+        <svg viewBox="0 0 1200 800" preserveAspectRatio="none">
+          <g fill="none" stroke="#a51a2a" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M0 0 L95 62 L132 118 L215 165 M95 62 L76 150 L122 204 M132 118 L194 105 L244 62 M1200 0 L1105 61 L1070 122 L986 167 M1105 61 L1129 147 L1080 204 M1070 122 L1007 108 L954 67 M0 800 L92 737 L128 680 L214 635 M92 737 L72 652 L118 596 M128 680 L190 692 L241 737 M1200 800 L1106 737 L1067 678 L984 634 M1106 737 L1128 650 L1082 596 M1067 678 L1008 691 L956 737"/>
+            <path d="M10 24 L68 64 L81 109 M1190 22 L1132 64 L1119 110 M8 776 L68 735 L82 689 M1191 776 L1132 736 L1118 689" stroke-width="2.3"/>
+          </g>
+        </svg>
+      </div>
+      <div id="flash" aria-hidden="true"></div>
+      <div id="vignette" aria-hidden="true"></div>
+      <div id="scare-overlay" class="scare-overlay hidden" aria-hidden="true">
+        <svg viewBox="0 0 260 260">
+          <path d="M34 134 Q32 42 129 25 Q226 44 227 135 L211 218 L183 192 L166 236 L133 198 L98 236 L80 192 L48 216 Z" fill="#171317" stroke="#8a3237" stroke-width="5"/>
+          <path d="M55 108 Q91 72 119 111 Q88 131 57 125 M143 111 Q173 72 206 108 L203 125 Q171 132 143 111" fill="#d9d4cc"/>
+          <ellipse cx="88" cy="111" rx="14" ry="9" fill="#ed2638"/><ellipse cx="173" cy="111" rx="14" ry="9" fill="#ed2638"/>
+          <path d="M119 137 L132 114 L145 137 L135 156 Z" fill="#09080b" stroke="#bd5c5b" stroke-width="3"/>
+          <path d="M87 169 Q130 151 174 170 L163 210 Q130 232 98 210 Z" fill="#08070a" stroke="#b94a51" stroke-width="4"/>
+          <path d="M104 174 L107 202 M123 169 L125 207 M143 169 L141 207 M161 174 L157 202" stroke="#d7c6bb" stroke-width="5"/>
+        </svg>
+      </div>
+
+      <header id="hud" class="hud hidden">
+        <div class="hud-top">
+          <div class="hud-readout">
+            <span class="eyebrow" data-i18n="score">SCORE</span>
+            <strong id="score-value">0</strong>
+          </div>
+          <div class="hud-readout distance-readout">
+            <span class="eyebrow" data-i18n="distance">DISTANCE</span>
+            <strong><span id="distance-value">0</span><small>m</small></strong>
+          </div>
+          <div class="hud-readout best-readout">
+            <span class="eyebrow" data-i18n="best">BEST</span>
+            <strong id="best-value">0</strong>
+          </div>
+          <button id="pause-button" class="icon-button" aria-label="Pause">Ⅱ</button>
+        </div>
+        <div class="hud-bars">
+          <div class="meter sanity-meter">
+            <div class="meter-heading"><span data-i18n="sanity">SANITY</span><b id="sanity-value">100%</b></div>
+            <div class="meter-track"><i id="sanity-fill"></i></div>
+          </div>
+          <div class="meter battery-meter">
+            <div class="meter-heading"><span data-i18n="battery">STROBE CELL</span><b id="battery-value">34%</b></div>
+            <div class="meter-track"><i id="battery-fill"></i></div>
+          </div>
+        </div>
+        <div class="hud-bottom">
+          <span id="health-value" class="health">♥ ♥</span>
+          <span id="biome-value" class="biome-label">BLOODY SLAUGHTERHOUSE</span>
+          <span id="speed-value-label">16 m/s</span>
+          <span id="ward-slot" class="ward-slot hidden">
+            <span id="ward-label">TALISMAN WARD</span>
+            <span class="ward-track"><i id="ward-fill"></i></span>
+          </span>
+        </div>
+        <div id="warning-slot" class="warning-slot hidden" role="status" aria-live="polite"></div>
+      </header>
+
+      <div id="toast-slot" class="toast-slot" aria-live="polite" aria-atomic="true"></div>
+      <div id="touch-controls" class="touch-controls hidden">
+        <button data-action="left" aria-label="Move left">‹</button>
+        <button data-action="jump" aria-label="Jump">↑</button>
+        <button data-action="slide" aria-label="Slide">↓</button>
+        <button data-action="right" aria-label="Move right">›</button>
+        <button data-action="strobe" class="strobe-touch" aria-label="Use strobe">⚡</button>
+      </div>
+
+      <section id="title-screen" class="screen title-screen">
+        <div class="title-copy">
+          <p class="kicker" data-i18n="title_kicker">A NIGHTMARE YOU CAN'T OUTRUN</p>
+          <h1 data-i18n="title">NIGHTMARE CORRIDOR:<br><em>STITCH HUNT</em></h1>
+          <p class="subtitle" data-i18n="subtitle">Don't look back. It learned your footsteps.</p>
+          <div class="title-record"><span data-i18n="personal_best">PERSONAL BEST</span><strong id="title-best">0</strong><small>m</small></div>
+        </div>
+        <div class="menu-panel">
+          <div class="menu-row language-row">
+            <label for="language-select" data-i18n="language">LANGUAGE</label>
+            <select id="language-select" aria-label="Language">
+              <option value="en">English</option>
+              <option value="zh-TW">繁體中文</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+            </select>
+          </div>
+          <div class="menu-row">
+            <span class="menu-label" data-i18n="survivor">SURVIVOR</span>
+            <div class="segmented">
+              <button data-character="male" class="active">LEON</button>
+              <button data-character="female">CLAIRE</button>
+            </div>
+          </div>
+          <div class="menu-row">
+            <span class="menu-label" data-i18n="difficulty">DIFFICULTY</span>
+            <div class="segmented difficulty-options">
+              <button data-difficulty="easy" data-i18n="easy">EASY</button>
+              <button data-difficulty="normal" class="active" data-i18n="normal">NORMAL</button>
+              <button data-difficulty="hard" data-i18n="hard">HARD</button>
+            </div>
+          </div>
+          <p id="difficulty-description" class="difficulty-description"></p>
+          <button id="start-button" class="primary-button" data-i18n="start">START GAME</button>
+          <div class="utility-row">
+            <button data-open="settings" data-i18n="settings">⚙ SETTINGS</button>
+            <button data-open="leaderboard" data-i18n="leaderboard">♜ LEADERBOARD</button>
+            <button data-open="lore" data-i18n="archives">▤ ARCHIVES</button>
+          </div>
+          <p class="controls-hint" data-i18n="controls_hint">A/D or ←/→ move · W/↑ jump · S/↓ slide · Space strobe · swipe to move</p>
+        </div>
+      </section>
+
+      <section id="rift-screen" class="screen modal-screen hidden" aria-modal="true">
+        <div class="modal-card rift-card">
+          <p class="kicker" data-i18n="rift_kicker">THE CORRIDOR TEARS OPEN</p>
+          <h2 data-i18n="rift_title">CHOOSE ONE BLESSING</h2>
+          <p data-i18n="rift_subtitle">The next realm is hungry. Take something with you.</p>
+          <div id="rift-choices" class="rift-choices"></div>
+        </div>
+      </section>
+
+      <section id="qte-screen" class="screen modal-screen hidden" aria-modal="true">
+        <div class="modal-card qte-card">
+          <p class="kicker" data-i18n="qte_kicker">IT HAS YOU</p>
+          <h2 data-i18n="qte_title">BREAK FREE!</h2>
+          <p data-i18n="qte_hint">Tap, press Space, or swipe — now!</p>
+          <strong id="qte-timer">1.20</strong>
+          <div class="meter-track"><i id="qte-fill"></i></div>
+          <button id="qte-button" class="primary-button" data-i18n="qte_button">MASH TO ESCAPE</button>
+        </div>
+      </section>
+
+      <section id="pause-screen" class="screen modal-screen hidden" aria-modal="true">
+        <div class="modal-card compact-card">
+          <p class="kicker" data-i18n="paused_kicker">THE HALL IS LISTENING</p>
+          <h2 data-i18n="paused">PAUSED</h2>
+          <button id="resume-button" class="primary-button" data-i18n="resume">RESUME</button>
+          <button id="pause-title-button" class="secondary-button" data-i18n="back_title">BACK TO TITLE</button>
+        </div>
+      </section>
+
+      <section id="gameover-screen" class="screen modal-screen hidden" aria-modal="true">
+        <div class="modal-card compact-card gameover-card">
+          <p class="kicker" data-i18n="gameover_kicker">THE STITCHES ARE SET</p>
+          <h2 data-i18n="gameover">CONSUMED BY THE CORRIDOR</h2>
+          <p id="death-cause" class="death-cause"></p>
+          <div class="final-stats">
+            <div><span data-i18n="score">SCORE</span><b id="final-score">0</b></div>
+            <div><span data-i18n="distance">DISTANCE</span><b id="final-distance">0m</b></div>
+            <div><span data-i18n="best">BEST</span><b id="final-best">0</b></div>
+          </div>
+          <p id="record-banner" class="record-banner hidden" data-i18n="new_record">NEW PERSONAL BEST</p>
+          <button id="retry-button" class="primary-button" data-i18n="retry">TRY AGAIN</button>
+          <button id="gameover-title-button" class="secondary-button" data-i18n="back_title">BACK TO TITLE</button>
+        </div>
+      </section>
+
+      <section id="settings-modal" class="screen modal-screen hidden" aria-modal="true">
+        <div class="modal-card utility-modal">
+          <button class="modal-close" data-close aria-label="Close">×</button>
+          <p class="kicker" data-i18n="settings_kicker">SURVIVOR CONFIGURATION</p>
+          <h2 data-i18n="settings">SYSTEM SETTINGS</h2>
+          <label class="setting-row"><span data-i18n="bgm">BGM VOLUME</span><input id="bgm-volume" type="range" min="0" max="100" step="5"><b id="bgm-value">85%</b></label>
+          <label class="setting-row"><span data-i18n="sfx">SFX VOLUME</span><input id="sfx-volume" type="range" min="0" max="100" step="5"><b id="sfx-value">90%</b></label>
+          <div class="setting-block"><span data-i18n="touch_sensitivity">TOUCH SENSITIVITY</span><div class="segmented"><button data-sensitivity="low" data-i18n="low">LOW</button><button data-sensitivity="medium" data-i18n="medium">MEDIUM</button><button data-sensitivity="high" data-i18n="high">HIGH</button></div></div>
+          <div class="setting-block"><span data-i18n="graphics">GRAPHICS MODE</span><div class="segmented"><button data-quality="power" data-i18n="power">POWER SAVE</button><button data-quality="cinematic" data-i18n="cinematic">CINEMATIC</button></div></div>
+          <div class="setting-block toggle-setting"><span data-i18n="vibration">VIBRATION</span><button id="vibration-button" class="toggle-button"></button></div>
+          <button class="secondary-button" data-close data-i18n="close">CLOSE</button>
+        </div>
+      </section>
+
+      <section id="leaderboard-modal" class="screen modal-screen hidden" aria-modal="true">
+        <div class="modal-card utility-modal">
+          <button class="modal-close" data-close aria-label="Close">×</button>
+          <p class="kicker" data-i18n="leaderboard_kicker">WHO MADE IT FARTHEST?</p>
+          <h2 data-i18n="leaderboard">ESCAPE LEADERBOARD</h2>
+          <div class="table-wrap"><table><thead><tr><th>#</th><th data-i18n="survivor">SURVIVOR</th><th data-i18n="difficulty">TIER</th><th data-i18n="distance">DISTANCE</th><th data-i18n="score">SCORE</th></tr></thead><tbody id="leaderboard-rows"></tbody></table></div>
+          <button class="secondary-button" data-close data-i18n="close">CLOSE</button>
+        </div>
+      </section>
+
+      <section id="lore-modal" class="screen modal-screen hidden" aria-modal="true">
+        <div class="modal-card utility-modal lore-modal">
+          <button class="modal-close" data-close aria-label="Close">×</button>
+          <p class="kicker" data-i18n="archives_kicker">RECOVERED FROM THE DARK</p>
+          <h2 data-i18n="archives">HORROR ARCHIVES & BESTIARY</h2>
+          <p id="lore-progress" class="modal-subtitle"></p>
+          <div id="lore-entries" class="lore-entries"></div>
+          <button class="secondary-button" data-close data-i18n="close">CLOSE</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
