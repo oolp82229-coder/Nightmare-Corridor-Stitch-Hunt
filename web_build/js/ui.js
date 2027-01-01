@@ -16,6 +16,7 @@ export class GameUI {
     this.refresh();
   }
   bind() {
+    document.querySelectorAll("button").forEach(button => button.addEventListener("pointerdown", event => event.stopPropagation()));
     $("#start-button").addEventListener("click", this.callbacks.start);
     $("#pause-button").addEventListener("click", this.callbacks.pause);
     $("#resume-button").addEventListener("click", this.callbacks.resume);
