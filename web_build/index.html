@@ -7,7 +7,7 @@
     <meta name="description" content="Run from the thing stitched together beneath the corridor.">
     <link rel="icon" href="data:,">
     <title>Nightmare Corridor: Stitch Hunt</title>
-    <link rel="stylesheet" href="./style.css?v=7">
+    <link rel="stylesheet" href="./style.css?v=8">
     <script type="importmap">
       {
         "imports": {
@@ -16,7 +16,7 @@
         }
       }
     </script>
-    <script type="module" src="./js/main.js?v=6"></script>
+    <script type="module" src="./js/main.js?v=7"></script>
   </head>
   <body>
     <main id="game-shell">
@@ -198,6 +198,7 @@
           <label class="setting-row"><span data-i18n="sfx">SFX VOLUME</span><input id="sfx-volume" type="range" min="0" max="100" step="5"><b id="sfx-value">90%</b></label>
           <div class="setting-block"><span data-i18n="touch_sensitivity">TOUCH SENSITIVITY</span><div class="segmented"><button data-sensitivity="low" data-i18n="low">LOW</button><button data-sensitivity="medium" data-i18n="medium">MEDIUM</button><button data-sensitivity="high" data-i18n="high">HIGH</button></div></div>
           <div class="setting-block"><span data-i18n="graphics">GRAPHICS MODE</span><div class="segmented"><button data-quality="power" data-i18n="power">POWER SAVE</button><button data-quality="cinematic" data-i18n="cinematic">CINEMATIC</button></div></div>
+          <div class="setting-block toggle-setting"><span data-i18n="camera_view">CAMERA VIEW</span><button id="perspective-button" class="toggle-button" type="button" aria-pressed="false"></button></div>
           <div class="setting-block toggle-setting"><span data-i18n="vibration">VIBRATION</span><button id="vibration-button" class="toggle-button"></button></div>
           <button class="secondary-button" data-close data-i18n="close">CLOSE</button>
         </div>

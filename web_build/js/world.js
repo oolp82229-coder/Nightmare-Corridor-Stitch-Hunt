@@ -3,7 +3,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { CONFIG } from "./config.js?v=6";
+import { CONFIG } from "./config.js?v=7";
 
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 const shared = {};
@@ -254,6 +254,7 @@ export class World {
     this.playerY = 0;
     this.difficulty = CONFIG.difficulties.normal;
     this.isTitle = true;
+    this.firstPerson = false;
     this.segments = [];
     this.obstaclePool = [];
     this.pickupPool = [];
@@ -1896,6 +1897,7 @@ export class World {
   }
 
   setCharacter(character) {
+    this.character = character;
     const female = character === "female";
     this.playerCoat.color.setHex(female ? 0x54232e : 0x1b2b3e);
     this.playerBaseTorso.visible = !female;
@@ -1948,6 +1950,15 @@ export class World {
     this.camera.updateProjectionMatrix();
     this.flashlight.angle = THREE.MathUtils.degToRad(id === "easy" ? 34 : id === "hard" ? 20 : 28);
     this.flashlight.distance = id === "easy" ? 54 : id === "hard" ? 27 : 42;
+  }
+
+  setPerspective(enabled) {
+    const wasFirstPerson = this.firstPerson;
+    this.firstPerson = enabled === true;
+    if (wasFirstPerson && !this.firstPerson) {
+      this.playerBody.children.forEach(child => { child.visible = true; });
+      this.setCharacter(this.character);
+    }
   }
 
   setBiome(index) {
@@ -2079,9 +2090,13 @@ export class World {
     this.playerArms.forEach((arm, index) => {
       const gaitRate = this.isTitle ? 2.2 : 13;
       const gaitAmount = this.isTitle ? 0.035 : state.sliding ? 0.06 : 0.22;
-      arm.rotation.x = Math.sin(this.time * gaitRate + index * Math.PI) * gaitAmount;
+      arm.position.set(index === 0 ? -0.34 : 0.34, this.firstPerson && !this.isTitle ? 1.84 : 1.48, this.firstPerson && !this.isTitle ? 0.34 : 0.025);
+      arm.rotation.x = this.firstPerson && !this.isTitle
+        ? -0.62 + Math.sin(this.time * gaitRate + index * Math.PI) * 0.035
+        : Math.sin(this.time * gaitRate + index * Math.PI) * gaitAmount;
       arm.rotation.z = (index === 0 ? 1 : -1) * (this.isTitle ? 0.045 + Math.sin(this.time * 1.8 + index) * 0.025 :
-        0.12 + Math.sin(this.time * gaitRate + index * Math.PI) * 0.14);
+        this.firstPerson ? 0.04 + Math.sin(this.time * gaitRate + index * Math.PI) * 0.035 :
+          0.12 + Math.sin(this.time * gaitRate + index * Math.PI) * 0.14);
     });
     this.playerLegs.forEach((leg, index) => {
       leg.rotation.x = this.isTitle ? Math.sin(this.time * 1.4 + index * Math.PI) * 0.012 :
@@ -2092,6 +2107,12 @@ export class World {
       limb.rotation.z = Math.cos(this.time * (this.isTitle ? 1.2 : 4.2) + phase) * (this.isTitle ? 0.025 : 0.08);
     });
     this.player.visible = true;
+    const firstPersonGameplay = this.firstPerson && !this.isTitle;
+    if (firstPersonGameplay) {
+      this.playerBody.children.forEach(child => {
+        child.visible = this.playerArms.includes(child);
+      });
+    }
     const revealMonster = this.isTitle || state.mode === "qte" || state.jumpscareTimer > 0;
     this.monster.visible = revealMonster;
     this.titleStage.visible = this.isTitle;
@@ -2108,25 +2129,54 @@ export class World {
       this.monster.position.set(
         this.playerX + (revealZ ? (this.playerX < 0.1 ? 1.35 : -1.35) : Math.sin(this.time * 2.2) * 0.35),
         Math.abs(Math.sin(this.time * 7)) * 0.08,
-        state.distance - (revealZ ? 2.3 : Math.max(8.8, state.monsterDistance + 3.4))
+        revealZ && this.firstPerson
+          ? state.distance + 1.8
+          : state.distance - (revealZ ? 2.3 : Math.max(8.8, state.monsterDistance + 3.4))
       );
-      this.camera.position.set(this.playerX * 0.55 + Math.sin(this.time * 5.2) * state.shake, 3.45 + this.playerY * 0.22 + Math.sin(this.time * 8) * (0.04 + state.shake), state.distance - 6.4);
-      this.camera.lookAt(this.playerX * 0.25, 1.38 + this.playerY * 0.12, state.distance + 11);
+      if (this.firstPerson) {
+        const eyeHeight = state.sliding ? 1.04 : 1.68;
+        this.camera.position.set(
+          this.playerX + Math.sin(this.time * 5.2) * state.shake,
+          eyeHeight + this.playerY + (state.sliding ? 0 : Math.sin(this.time * 13) * 0.018),
+          state.distance + 0.12
+        );
+        this.camera.lookAt(
+          this.playerX + Math.sin(this.time * 4.5) * 0.08,
+          (state.sliding ? 0.38 : 0.62) + this.playerY * 0.12,
+          state.distance + 18
+        );
+      } else {
+        this.camera.position.set(this.playerX * 0.55 + Math.sin(this.time * 5.2) * state.shake, 3.45 + this.playerY * 0.22 + Math.sin(this.time * 8) * (0.04 + state.shake), state.distance - 6.4);
+        this.camera.lookAt(this.playerX * 0.25, 1.38 + this.playerY * 0.12, state.distance + 11);
+      }
     }
     this.monster.rotation.y = (this.isTitle ? Math.PI : state.mode === "qte" || state.jumpscareTimer > 0 ? Math.PI : 0) + Math.sin(this.time * 1.4) * 0.16;
     this.monsterGlow.intensity = 0.12 + (state.danger || 0) * 0.14;
     const lowSanity = Math.max(0, (40 - state.san) / 40);
     this.camera.rotation.z += Math.sin(this.time * 2.8) * lowSanity * 0.035;
-    this.camera.fov = (this.isTitle ? 50 : this.difficulty.fov + lowSanity * Math.sin(this.time * 3.8) * 3.8) + this.strobe * 8;
+    this.camera.fov = (this.isTitle ? 50 : this.difficulty.fov + (this.firstPerson ? 10 : 0) + lowSanity * Math.sin(this.time * 3.8) * 3.8) + this.strobe * 8;
     this.camera.updateProjectionMatrix();
     const torchSway = state.sliding ? 0.7 : 1;
     if (this.isTitle) {
       const lookAround = Math.sin(this.time * 1.7) * 0.52;
       this.flashlight.position.set(this.player.position.x - 0.63 + lookAround * 0.3, 0.68, this.player.position.z + 0.02);
       this.flashlightTarget.position.set(this.player.position.x - 0.82 + lookAround * 4.5, 0.98, -9);
+      this.flashlightProp.rotation.x = 0;
+    } else if (this.firstPerson) {
+      const torchSwayX = Math.sin(this.time * 8) * 0.025;
+      const torchX = this.playerX + 0.62 + torchSwayX;
+      const torchY = (state.sliding ? 0.75 : 1.13) + this.playerY;
+      this.flashlight.position.set(torchX, torchY, state.distance + 0.68);
+      this.flashlightTarget.position.set(
+        torchX + Math.sin(this.time * 4.5) * 0.22,
+        torchY - 0.3 + Math.cos(this.time * 5.4) * 0.1,
+        state.distance + 24
+      );
+      this.flashlightProp.rotation.x = 0.55;
     } else {
       this.flashlight.position.set(this.playerX + 0.32 + Math.sin(this.time * 8) * 0.04, 1.28 * torchSway + this.playerY, state.distance + 0.4);
       this.flashlightTarget.position.set(this.playerX + Math.sin(this.time * 4.5) * 0.28, 1 + Math.cos(this.time * 5.4) * 0.13, state.distance + 22);
+      this.flashlightProp.rotation.x = 0;
     }
     const sanityFlicker = state.san < 38 && Math.sin(this.time * 21) > 0.84 ? 0.37 : 1;
     this.flashlight.intensity = (state.flashlightIntensity || 78) * sanityFlicker + this.strobe * 95;
@@ -2236,6 +2286,8 @@ export class World {
   showTitle() {
     this.isTitle = true;
     this.player.visible = true;
+    this.playerBody.children.forEach(child => { child.visible = true; });
+    this.setCharacter(this.character);
     this.monster.visible = true;
     this.titleStage.visible = true;
     this.segments.forEach(segment => { segment.group.visible = false; });

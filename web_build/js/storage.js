@@ -1,4 +1,4 @@
-import { CONFIG, NPC_RECORDS } from "./config.js?v=6";
+import { CONFIG, NPC_RECORDS } from "./config.js?v=7";
 
 const KEY = `${CONFIG.storagePrefix}save`;
 const VALID_LANGUAGES = new Set(["en", "zh-TW", "ja", "ko"]);
@@ -9,7 +9,7 @@ const DEFAULT_SAVE = {
   language: "en",
   difficulty: "normal",
   character: "male",
-  settings: { bgmVolume: 0.72, sfxVolume: 0.82, touchSens: "medium", graphicsMode: "cinematic", vibration: true },
+  settings: { bgmVolume: 0.72, sfxVolume: 0.82, touchSens: "medium", graphicsMode: "cinematic", firstPerson: false, vibration: true },
   unlockedLore: [],
   leaderboard: []
 };
@@ -33,6 +33,7 @@ function validSave(candidate) {
   data.settings.sfxVolume = clampNumber(settings.sfxVolume, 0, 1, data.settings.sfxVolume);
   if (["low", "medium", "high"].includes(settings.touchSens)) data.settings.touchSens = settings.touchSens;
   if (["power", "cinematic"].includes(settings.graphicsMode)) data.settings.graphicsMode = settings.graphicsMode;
+  if (typeof settings.firstPerson === "boolean") data.settings.firstPerson = settings.firstPerson;
   if (typeof settings.vibration === "boolean") data.settings.vibration = settings.vibration;
   if (Array.isArray(candidate.unlockedLore)) {
     data.unlockedLore = [...new Set(candidate.unlockedLore.filter(id => /^lore_0[1-6]$/.test(id)))];

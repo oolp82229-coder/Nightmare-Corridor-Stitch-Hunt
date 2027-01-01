@@ -1,4 +1,4 @@
-import { CONFIG, NPC_RECORDS } from "./config.js?v=6";
+import { CONFIG, NPC_RECORDS } from "./config.js?v=7";
 
 const $ = selector => document.querySelector(selector);
 
@@ -45,6 +45,7 @@ export class GameUI {
     $("#sfx-volume").addEventListener("input", event => this.callbacks.setting({ sfxVolume: Number(event.target.value) / 100 }));
     document.querySelectorAll("[data-sensitivity]").forEach(button => button.addEventListener("click", () => this.callbacks.setting({ touchSens: button.dataset.sensitivity })));
     document.querySelectorAll("[data-quality]").forEach(button => button.addEventListener("click", () => this.callbacks.setting({ graphicsMode: button.dataset.quality })));
+    $("#perspective-button").addEventListener("click", () => this.callbacks.setting({ firstPerson: !this.storage.data.settings.firstPerson }));
     $("#vibration-button").addEventListener("click", () => this.callbacks.setting({ vibration: !this.storage.data.settings.vibration }));
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && this.anyModalOpen()) this.closeModals();
@@ -117,6 +118,10 @@ export class GameUI {
     $("#sfx-value").textContent = `${Math.round(settings.sfxVolume * 100)}%`;
     document.querySelectorAll("[data-sensitivity]").forEach(button => button.classList.toggle("active", button.dataset.sensitivity === settings.touchSens));
     document.querySelectorAll("[data-quality]").forEach(button => button.classList.toggle("active", button.dataset.quality === settings.graphicsMode));
+    const perspectiveButton = $("#perspective-button");
+    perspectiveButton.textContent = this.t(settings.firstPerson ? "first_person" : "third_person");
+    perspectiveButton.setAttribute("aria-pressed", String(settings.firstPerson));
+    perspectiveButton.classList.toggle("active", settings.firstPerson);
     $("#vibration-button").textContent = settings.vibration ? this.t("vibration") + " · ON" : this.t("vibration") + " · OFF";
     $("#vibration-button").classList.toggle("active", settings.vibration);
     this.updateSfxToggle();
