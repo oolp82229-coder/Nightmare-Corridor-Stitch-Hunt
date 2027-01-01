@@ -17,6 +17,7 @@ const ui = new GameUI(locale, storage, {
   pause: () => game.pause(),
   resume: () => game.resume(),
   backToTitle: () => game.returnToTitle(),
+  qteTap: () => game.handle("qte_tap"),
   restart: () => game.start(),
   action: action => game.handle(action),
   character: character => {

@@ -26,6 +26,7 @@ export class GameUI {
     $("#pause-title-button").addEventListener("click", this.callbacks.backToTitle);
     $("#retry-button").addEventListener("click", this.callbacks.restart);
     $("#gameover-title-button").addEventListener("click", this.callbacks.backToTitle);
+    $("#qte-button").addEventListener("click", this.callbacks.qteTap);
     $("#language-select").addEventListener("change", event => this.callbacks.language(event.target.value));
     $("#sfx-toggle").addEventListener("click", () => {
       const current = this.storage.data.settings.sfxVolume;
