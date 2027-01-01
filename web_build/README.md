@@ -2,6 +2,8 @@
 
 This is the browser-based HTML5 port. It uses Three.js and its post-processing addons from jsDelivr, plus procedurally generated Web Audio; it does not depend on TapTap APIs, game-engine libraries, or downloaded game assets. Progress and settings are stored in browser `localStorage` under the `nc_stitch_hunt_` prefix.
 
+**Play the deployed game:** https://oolp82229-coder.github.io/Nightmare-Corridor-Stitch-Hunt/web_build/
+
 Serve this directory over HTTP (ES modules are not available from `file://`):
 
 ```sh

@@ -83,7 +83,8 @@ export class Game {
       flashAlpha: 0,
       jumpscareTimer: 0,
       riftVisible: false,
-      nextPortal: CONFIG.firstPortal
+      nextPortal: CONFIG.firstPortal,
+      obstacleHint: null
     };
   }
   worldState() {
@@ -602,6 +603,20 @@ export class Game {
     }
     this.state.nextPortal = this.nextPortal;
   }
+  updateObstacleHint() {
+    let obstacle = null;
+    for (const candidate of this.obstacles) {
+      const distance = candidate.z - this.state.distance;
+      if (!candidate.active || candidate.lane !== this.state.lane ||
+          distance < -0.5 || distance > CONFIG.obstacleHintDistance) continue;
+      if (!obstacle || candidate.z < obstacle.z) obstacle = candidate;
+    }
+    this.state.obstacleHint = obstacle ? {
+      kind: obstacle.kind,
+      fake: obstacle.fake,
+      distance: Math.max(0, obstacle.z - this.state.distance)
+    } : null;
+  }
   update(dt, actions = []) {
     const frameDt = Math.min(CONFIG.maxFrame, Math.max(0, dt));
     for (const action of actions) this.handle(action);
@@ -620,6 +635,7 @@ export class Game {
       if (this.accumulator > CONFIG.fixedStep * 2) this.accumulator = 0;
     }
     this.audio.update(frameDt, this.state);
+    this.updateObstacleHint();
     this.state.mode = this.mode;
     this.state.flashAlpha = Math.max(this.state.flashAlpha, this.state.strobeFlash * 0.75);
     this.world.update(frameDt, this.worldState());

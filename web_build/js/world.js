@@ -1287,6 +1287,7 @@ export class World {
   }
 
   buildPools() {
+    this.obstacleCueTextures = [];
     this.obstacleMaterials = {
       stone: material(0x4b3b3d, 0.89, 0.08),
       rusty: material(0x69423c, 0.58, 0.48),
@@ -1294,6 +1295,47 @@ export class World {
       flesh: material(0x76504d, 0.5, 0.02),
       fake: material(0xa358c9, 0.25, 0.12, { emissive: 0x712397, emissiveIntensity: 1.5, transparent: true, opacity: 0.72 }),
       glow: material(0xd5a64d, 0.18, 0.4, { emissive: 0x8b5014, emissiveIntensity: 1.8 })
+    };
+    const cueMaterials = {};
+    const makeCue = (symbol, color) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+      const context = canvas.getContext("2d");
+      context.fillStyle = "rgba(5, 9, 14, 0.92)";
+      context.beginPath();
+      context.arc(128, 128, 116, 0, Math.PI * 2);
+      context.fill();
+      context.lineWidth = 12;
+      context.strokeStyle = color;
+      context.stroke();
+      context.fillStyle = color;
+      context.font = "bold 156px Arial, sans-serif";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(symbol, 128, 126);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      this.obstacleCueTextures.push(texture);
+      const cueMaterial = new THREE.SpriteMaterial({
+        map: texture,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false
+      });
+      cueMaterials[symbol] = cueMaterial;
+      return cueMaterial;
+    };
+    makeCue("↑", "#ffd34e");
+    makeCue("↓", "#65e5ff");
+    makeCue("↔", "#ff6872");
+    makeCue("?", "#c77aff");
+    const addCue = (group, symbol, height) => {
+      const sprite = new THREE.Sprite(cueMaterials[symbol]);
+      sprite.position.set(0, height, 0.56);
+      sprite.scale.set(0.62, 0.62, 1);
+      sprite.renderOrder = 5;
+      group.add(sprite);
     };
     this.obstacleMaterials.stone.bumpScale = 0.1;
     this.obstacleMaterials.rusty.bumpScale = 0.08;
@@ -1488,6 +1530,10 @@ export class World {
           wire.castShadow = true;
         }
       }
+      if (kind === "barricade") addCue(group, "↑", 1.55);
+      else if (kind === "noose") addCue(group, "↓", 2.12);
+      else if (kind === "zombie") addCue(group, "↔", 3.05);
+      else if (kind === "bloodhand") addCue(group, "↔", 2.8);
       variants[kind] = group;
     }
     for (let i = 0; i < 42; i += 1) {
@@ -1503,8 +1549,14 @@ export class World {
       fakeAura.userData.noShadow = true;
       fakeAura.visible = false;
       root.add(fakeAura);
+      const fakeCue = new THREE.Sprite(cueMaterials["?"]);
+      fakeCue.position.set(0, 2.2, 0.56);
+      fakeCue.scale.set(0.58, 0.58, 1);
+      fakeCue.renderOrder = 5;
+      fakeCue.visible = false;
+      root.add(fakeCue);
       this.scene.add(root);
-      this.obstaclePool.push({ root, meshes, fakeAura, active: false, kind: "barricade", lane: 1, z: 0, fake: false });
+      this.obstaclePool.push({ root, meshes, fakeAura, fakeCue, active: false, kind: "barricade", lane: 1, z: 0, fake: false });
     }
     const pickupMaterials = {
       shell: material(0x9baeb1, 0.22, 0.72, { emissive: 0x174b55, emissiveIntensity: 1.2 }),
@@ -1798,6 +1850,7 @@ export class World {
     entry.root.visible = true;
     for (const [name, mesh] of Object.entries(entry.meshes)) mesh.visible = name === kind && !fake;
     entry.fakeAura.visible = fake;
+    entry.fakeCue.visible = fake;
     entry.fakeAura.position.y = kind === "pit" ? 0.18 : 1.0;
     entry.fakeAura.scale.setScalar(kind === "pit" ? 1.1 : 0.84);
     return entry;
@@ -1808,6 +1861,7 @@ export class World {
     entry.active = false;
     entry.root.visible = false;
     entry.fakeAura.visible = false;
+    entry.fakeCue.visible = false;
   }
 
   spawnPickup(kind, lane, z) {
@@ -2066,6 +2120,7 @@ export class World {
     for (const textureSet of this.surfaceTextureSets) {
       for (const texture of Object.values(textureSet)) texture.dispose();
     }
+    for (const texture of this.obstacleCueTextures) texture.dispose();
     this.renderer.dispose();
     this.scene.traverse(object => {
       if (object.geometry && !Object.values(shared).includes(object.geometry)) object.geometry.dispose();

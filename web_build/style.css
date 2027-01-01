@@ -123,6 +123,11 @@ select { max-width: 170px; padding: 7px 25px 7px 9px; border: 1px solid #48505c;
 .warning-slot { position: absolute; top: calc(118px + var(--safe-top)); left: 50%; width: max-content; max-width: min(620px, calc(100vw - 30px)); padding: 8px 15px; transform: translateX(-50%); border: 1px solid #ff6a6e8c; background: #280d12dd; color: #ffe3df; box-shadow: 0 5px 30px #0009; font-family: "IBM Plex Mono", monospace; font-size: clamp(10px, 1.1vw, 12px); letter-spacing: .035em; text-align: center; }
 .warning-slot[data-kind="portal"] { border-color: #70d7f0a8; background: #0c202bdc; color: #d6f5ff; }
 .warning-slot[data-kind="inversion"] { border-color: #c477ef; background: #25102bde; }
+.obstacle-hint { position: absolute; top: calc(158px + var(--safe-top)); left: 50%; width: max-content; max-width: min(680px, calc(100vw - 28px)); padding: 9px 16px; transform: translateX(-50%); border: 2px solid #ffd34e; background: rgba(7, 9, 13, .94); color: #fff3cc; box-shadow: 0 0 22px #000b, 0 0 16px #ffd34e55; font-family: "IBM Plex Mono", monospace; font-size: clamp(11px, 1.4vw, 15px); font-weight: 700; letter-spacing: .045em; text-align: center; text-shadow: 0 1px 5px #000; animation: cue-pulse .48s ease-in-out infinite alternate; }
+.obstacle-hint[data-kind="noose"] { border-color: #65e5ff; color: #c9f8ff; box-shadow: 0 0 22px #000b, 0 0 16px #65e5ff55; }
+.obstacle-hint[data-kind="zombie"], .obstacle-hint[data-kind="bloodhand"] { border-color: #ff6872; color: #ffe3e3; box-shadow: 0 0 22px #000b, 0 0 16px #ff687255; }
+.obstacle-hint[data-kind="fake"] { border-color: #c77aff; color: #edd7ff; box-shadow: 0 0 22px #000b, 0 0 16px #c77aff55; }
+@keyframes cue-pulse { to { filter: brightness(1.35); } }
 .toast-slot { position: absolute; z-index: 6; bottom: calc(108px + var(--safe-bottom)); left: 50%; display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(90vw, 510px); transform: translateX(-50%); pointer-events: none; }
 .toast { padding: 8px 14px; border: 1px solid #d9dce24a; background: #0b0d12e8; color: #f1e7d5; box-shadow: 0 4px 20px #0008; font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .04em; animation: toast-in .16s ease-out; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
