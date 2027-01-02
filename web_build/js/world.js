@@ -411,10 +411,10 @@ export class World {
     }
     this.ambientFlash = new THREE.PointLight(0xa6e8ff, 0, 19, 1.3);
     this.scene.add(this.ambientFlash);
-    this.playerFill = new THREE.PointLight(0xc7e4f2, 3.1, 10, 1.45);
+    this.playerFill = new THREE.PointLight(0xc7e4f2, 5.2, 12, 1.45);
     this.playerFill.userData.noShadow = true;
     this.scene.add(this.playerFill);
-    this.playerRim = new THREE.PointLight(0xa6d7f0, 2.35, 7, 1.55);
+    this.playerRim = new THREE.PointLight(0xa6d7f0, 3.4, 9, 1.55);
     this.playerRim.userData.noShadow = true;
     this.scene.add(this.playerRim);
     this.monsterFill = new THREE.PointLight(0xb3cad8, 1.25, 9, 1.8);
@@ -1122,8 +1122,23 @@ export class World {
     this.playerBody.add(this.playerHair);
     this.playerLongHair = new THREE.Group();
     this.hairStrands = [];
+    const femaleHairCap = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), hair);
+    femaleHairCap.scale.set(0.24, 0.16, 0.23);
+    femaleHairCap.position.set(0, 1.98, 0);
+    this.playerLongHair.add(femaleHairCap);
+    const femaleHairCurtain = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.43, 6, 12), hair);
+    femaleHairCurtain.scale.set(1, 1, 0.72);
+    femaleHairCurtain.position.set(0, 1.48, -0.15);
+    this.playerLongHair.add(femaleHairCurtain);
     for (const side of [-1, 1]) {
       ellipsoid(this.playerLongHair, [side * 0.13, 1.77, -0.03], [0.13, 0.16, 0.16], hair, 14);
+      taperedTube(this.playerLongHair, [
+        [side * 0.13, 1.93, -0.08],
+        [side * 0.22, 1.73, -0.16],
+        [side * 0.19, 1.48, -0.2],
+        [side * 0.23, 1.22, -0.18],
+        [side * 0.17, 1.05, -0.13]
+      ], [0.07, 0.13, 0.145, 0.115, 0.012], hair, 22, 9);
       tube(this.playerLongHair, [
         [side * 0.18, 1.78, -0.02],
         [side * 0.25, 1.56, 0.03],
@@ -1147,7 +1162,8 @@ export class World {
       bang.rotation.z = fringe * 0.11;
       this.playerLongHair.add(bang);
     }
-    const femaleHairShades = [hair, material(0x21181b, 0.82, 0.04), material(0x342126, 0.78, 0.02)];
+    const femaleHairShades = [hair, material(0x50342d, 0.82, 0.04), material(0x704638, 0.78, 0.02)];
+    this.femaleHairShades = femaleHairShades.slice(1);
     for (let strand = 0; strand < 18; strand += 1) {
       const side = strand % 2 ? 1 : -1;
       const column = Math.floor(strand / 2);
@@ -1426,10 +1442,10 @@ export class World {
       staple.rotation.z = Math.PI + (faceStitch % 2 ? 0.2 : -0.2);
       this.monster.add(staple);
     }
-    const veinMat = new THREE.MeshBasicMaterial({ color: 0xc01837, transparent: true, opacity: 0.78 });
-    for (let vein = 0; vein < 8; vein += 1) {
-      const x = (vein - 3.5) * 0.1;
-      tube(this.monster, [[x, 0.76, 0.34], [x + 0.08, 1.1, 0.43], [x - 0.05, 1.45, 0.42], [x + 0.1, 1.78, 0.34]], 0.018, veinMat, 12);
+    const veinMat = new THREE.MeshBasicMaterial({ color: 0x7d2934, transparent: true, opacity: 0.44 });
+    for (let vein = 0; vein < 4; vein += 1) {
+      const x = (vein - 1.5) * 0.19;
+      tube(this.monster, [[x, 0.82, 0.34], [x + 0.05, 1.11, 0.43], [x - 0.035, 1.44, 0.42], [x + 0.07, 1.72, 0.34]], 0.009, veinMat, 10);
     }
     for (let spike = 0; spike < 4; spike += 1) {
       const x = -0.38 + spike * 0.25;
@@ -2231,7 +2247,9 @@ export class World {
     this.femaleCoatDetails.visible = female;
     this.playerHair.visible = character !== "female";
     this.playerLongHair.visible = female;
-    this.playerHairMaterial.color.setHex(female ? 0x26181c : 0x17171b);
+    this.playerHairMaterial.color.setHex(female ? 0x624033 : 0x17171b);
+    this.femaleHairShades[0].color.setHex(female ? 0x50342d : 0x21181b);
+    this.femaleHairShades[1].color.setHex(female ? 0x704638 : 0x342126);
   }
 
   resize() {
@@ -2447,9 +2465,9 @@ export class World {
       });
     }
     const revealMonster = state.mode === "qte" || state.jumpscareTimer > 0;
-    const showMonster = this.isTitle || state.mode === "playing" || revealMonster;
+    const showMonster = this.isTitle || revealMonster || state.mode === "playing" && !this.firstPerson;
     this.monster.visible = showMonster;
-    this.monster.scale.setScalar(this.isTitle ? 0.76 : 1.04);
+    this.monster.scale.setScalar(this.isTitle ? 0.76 : revealMonster ? 0.95 : 0.7);
     this.titleStage.visible = this.isTitle;
     if (this.isTitle) {
       this.player.position.set(-1.32 + Math.sin(this.time * 1.1) * 0.035, -0.04 + Math.sin(this.time * 1.25) * 0.015, 2.1);
@@ -2470,7 +2488,7 @@ export class World {
         : CONFIG.lanes[monsterLane];
       const monsterZ = revealZ
         ? state.distance + (this.firstPerson ? 1.8 : -2.3)
-        : state.distance + (state.mode === "playing" ? 3.8 : -Math.max(8.8, state.monsterDistance + 3.4));
+        : state.distance - (state.mode === "playing" ? state.monsterDistance : Math.max(8.8, state.monsterDistance + 3.4));
       this.monster.position.set(
         monsterX,
         Math.abs(Math.sin(this.time * 7)) * 0.08,
@@ -2489,7 +2507,7 @@ export class World {
           state.distance + 18
         ));
       } else {
-        this.camera.position.set(this.playerX + 1.05 + Math.sin(this.time * 5.2) * state.shake, 3.3 + this.playerY * 0.22 + Math.sin(this.time * 8) * (0.04 + state.shake), state.distance - 6.4);
+        this.camera.position.set(this.playerX + 1.05 + Math.sin(this.time * 5.2) * state.shake, 3.3 + this.playerY * 0.22 + Math.sin(this.time * 8) * (0.04 + state.shake), state.distance - 9);
         this.lookAtUpright(new THREE.Vector3(this.playerX + 0.18, 1.38 + this.playerY * 0.12, state.distance + 11));
       }
     }
@@ -2527,14 +2545,14 @@ export class World {
       this.isTitle ? 1.62 : 1.7 + this.playerY,
       this.isTitle ? 0.12 : state.distance + 0.9
     );
-    this.playerFill.intensity = this.isTitle || !this.blackout ? 3.1 : 0.9;
+    this.playerFill.intensity = this.isTitle || !this.blackout ? 5.2 : 1.6;
     this.playerFill.visible = true;
     this.playerRim.position.set(
       this.isTitle ? this.player.position.x + 0.2 : this.playerX + 0.24,
       1.7 + this.playerY,
       this.isTitle ? this.player.position.z + 0.42 : state.distance + 0.32
     );
-    this.playerRim.intensity = this.isTitle || !this.blackout ? 2.35 : 0.8;
+    this.playerRim.intensity = this.isTitle || !this.blackout ? 3.4 : 1.2;
     this.monsterFill.position.set(
       this.monster.position.x - 0.25,
       1.8 + this.monster.position.y,

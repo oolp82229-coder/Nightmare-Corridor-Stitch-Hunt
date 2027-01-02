@@ -5,7 +5,7 @@ import { InputManager } from "./input.js?v=7";
 import { Locale } from "./locale.js?v=7";
 import { Storage } from "./storage.js?v=7";
 import { GameUI } from "./ui.js?v=7";
-import { World } from "./world.js?v=15";
+import { World } from "./world.js?v=16";
 
 const storage = new Storage();
 const locale = new Locale(storage.data.language || "en");
