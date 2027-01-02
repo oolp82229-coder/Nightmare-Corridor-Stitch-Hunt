@@ -126,12 +126,20 @@ function surfaceMaps(size, kind, renderer) {
   const d = diffuse.getContext("2d");
   const b = bump.getContext("2d");
   const r = roughness.getContext("2d");
-  const base = kind === "floor" ? 148 : kind === "metal" ? 132 : 160;
+  const base = {
+    floor: 148,
+    metal: 132,
+    cloth: 116,
+    leather: 91,
+    flesh: 164,
+    wall: 160
+  }[kind] || 160;
   d.fillStyle = `rgb(${base},${base - 7},${base - 5})`;
   d.fillRect(0, 0, size, size);
   b.fillStyle = "rgb(132,132,132)";
   b.fillRect(0, 0, size, size);
-  r.fillStyle = `rgb(${kind === "floor" ? 126 : kind === "metal" ? 188 : 216},${kind === "floor" ? 126 : kind === "metal" ? 188 : 216},${kind === "floor" ? 126 : kind === "metal" ? 188 : 216})`;
+  const roughnessBase = { floor: 126, metal: 188, cloth: 224, leather: 176, flesh: 216 }[kind] || 216;
+  r.fillStyle = `rgb(${roughnessBase},${roughnessBase},${roughnessBase})`;
   r.fillRect(0, 0, size, size);
   const tile = size / (kind === "floor" ? 4 : 5);
   if (kind === "wall") {
@@ -155,7 +163,7 @@ function surfaceMaps(size, kind, renderer) {
       r.fillStyle = "#e7e7e7";
       r.fillRect(0, row * rowHeight, size, Math.max(3, size / 260));
     }
-  } else {
+  } else if (kind === "floor" || kind === "metal") {
     for (let x = 0; x <= size; x += tile) {
       d.fillStyle = "#51484a";
       d.fillRect(x, 0, Math.max(2, size / 420), size);
@@ -171,6 +179,43 @@ function surfaceMaps(size, kind, renderer) {
       b.fillRect(0, y, size, Math.max(2, size / 420));
       r.fillStyle = "#e2e2e2";
       r.fillRect(0, y, size, Math.max(2, size / 420));
+    }
+  } else if (kind === "cloth") {
+    for (let thread = 0; thread < size; thread += Math.max(2, size / 512)) {
+      d.fillStyle = thread % 2 ? "rgba(255,239,221,0.055)" : "rgba(17,14,15,0.075)";
+      d.fillRect(thread, 0, 1, size);
+      b.fillStyle = thread % 2 ? "rgba(174,174,174,0.4)" : "rgba(88,88,88,0.38)";
+      b.fillRect(thread, 0, 1, size);
+    }
+    for (let thread = 0; thread < size; thread += Math.max(3, size / 256)) {
+      d.fillStyle = "rgba(18,15,16,0.04)";
+      d.fillRect(0, thread, size, 1);
+      b.fillStyle = "rgba(74,74,74,0.28)";
+      b.fillRect(0, thread, size, 1);
+    }
+  } else if (kind === "leather") {
+    for (let pore = 0; pore < size * 0.72; pore += 1) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      const radius = 0.4 + Math.random() * 1.8;
+      d.fillStyle = `rgba(18,14,13,${0.04 + Math.random() * 0.12})`;
+      d.beginPath();
+      d.ellipse(x, y, radius, radius * (0.45 + Math.random() * 0.6), Math.random(), 0, Math.PI * 2);
+      d.fill();
+      b.fillStyle = Math.random() > 0.5 ? "#a5a5a5" : "#5c5c5c";
+      b.fillRect(x, y, 1.5, 1.5);
+    }
+  } else if (kind === "flesh") {
+    for (let vein = 0; vein < 42; vein += 1) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      d.strokeStyle = "rgba(92,43,48,0.16)";
+      d.lineWidth = 1 + Math.random() * 2;
+      d.beginPath();
+      d.moveTo(x, y);
+      d.lineTo(x + (Math.random() - 0.5) * size * 0.05, y + size * (0.018 + Math.random() * 0.035));
+      d.lineTo(x + (Math.random() - 0.5) * size * 0.08, y + size * (0.04 + Math.random() * 0.05));
+      d.stroke();
     }
   }
   for (let i = 0; i < (kind === "metal" ? 42 : 90); i += 1) {
@@ -213,7 +258,10 @@ function surfaceMaps(size, kind, renderer) {
   const makeTexture = (canvas, color) => {
     const texture = new THREE.CanvasTexture(canvas);
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(kind === "floor" ? 2 : 1.4, kind === "floor" ? 8 : 2);
+    texture.repeat.set(
+      kind === "floor" ? 2 : kind === "cloth" ? 2.8 : kind === "leather" ? 2 : 1.4,
+      kind === "floor" ? 8 : kind === "cloth" ? 3.2 : kind === "leather" ? 2.2 : 2
+    );
     texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     if (color) texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
@@ -1169,7 +1217,9 @@ export class World {
     this.playerCoat = coat;
     this.playerHairMaterial = hair;
     this.surfaceMaterials.cloth = coat;
+    this.surfaceMaterials.femaleCoat = burgundy;
     this.surfaceMaterials.leather = leather;
+    this.surfaceMaterials.skin = skin;
 
     this.monster = new THREE.Group();
     const flesh = material(0x573136, 0.52, 0.05, { emissive: 0x25080d, emissiveIntensity: 0.7 });
@@ -2058,15 +2108,18 @@ export class World {
       floor: surfaceMaps(size, "floor", this.renderer),
       wall: surfaceMaps(size, "wall", this.renderer),
       metal: surfaceMaps(size, "metal", this.renderer),
-      flesh: surfaceMaps(size, "flesh", this.renderer)
+      flesh: surfaceMaps(size, "flesh", this.renderer),
+      cloth: surfaceMaps(size, "cloth", this.renderer),
+      leather: surfaceMaps(size, "leather", this.renderer)
     };
     this.surfaceTextureSets.push(...Object.values(mapSets));
     for (const [kind, mat] of Object.entries(this.surfaceMaterials)) {
-      const maps = mapSets[
-        kind === "stone" || kind === "ceiling" || kind === "cloth" || kind === "leather" ? "wall" :
-          kind === "rusty" || kind === "metal" ? "metal" :
-            kind === "flesh" || kind === "obstacleFlesh" ? "flesh" : "floor"
-      ];
+      const mapKind = kind === "cloth" || kind === "femaleCoat" ? "cloth" :
+        kind === "leather" ? "leather" :
+          kind === "flesh" || kind === "obstacleFlesh" || kind === "skin" ? "flesh" :
+            kind === "rusty" || kind === "metal" ? "metal" :
+              kind === "stone" || kind === "wall" || kind === "ceiling" ? "wall" : "floor";
+      const maps = mapSets[mapKind];
       mat.map = maps.map;
       mat.bumpMap = maps.bumpMap;
       mat.roughnessMap = maps.roughnessMap;
