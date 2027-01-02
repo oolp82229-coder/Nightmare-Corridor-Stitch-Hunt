@@ -242,8 +242,10 @@ export class World {
     this.scene.background = new THREE.Color(0x08090d);
     this.scene.fog = new THREE.FogExp2(0x170b11, CONFIG.difficulties.normal.fog);
     this.camera = new THREE.PerspectiveCamera(CONFIG.difficulties.normal.fov, window.innerWidth / window.innerHeight, 0.1, 150);
+    this.camera.up.set(0, 1, 0);
+    this.camera.rotation.set(0, 0, 0);
     this.camera.position.set(0, 3.4, -7);
-    this.camera.lookAt(0, 1.25, 12);
+    this.camera.lookAt(new THREE.Vector3(0, 1.25, 12));
     this.time = 0;
     this.distance = 0;
     this.biomeIndex = 0;
@@ -2037,6 +2039,12 @@ export class World {
     }
   }
 
+  lookAtUpright(target) {
+    this.camera.up.set(0, 1, 0);
+    this.camera.rotation.set(0, 0, 0);
+    this.camera.lookAt(target);
+  }
+
   setBiome(index) {
     this.biomeIndex = ((index % CONFIG.biomes.length) + CONFIG.biomes.length) % CONFIG.biomes.length;
     const biome = CONFIG.biomes[this.biomeIndex];
@@ -2199,7 +2207,7 @@ export class World {
       this.titleGaze.scale.y = 1 + Math.sin(this.time * 1.45) * 0.012;
       this.titleEyeLight.intensity = 0.82 + (Math.sin(this.time * 2.15) + 1) * 0.16;
       this.camera.position.set(-0.05 + Math.sin(this.time * 0.65) * 0.045, 1.58 + Math.cos(this.time * 0.9) * 0.025, -1.52);
-      this.camera.lookAt(0.38, 1.4, 2.4);
+      this.lookAtUpright(new THREE.Vector3(0.38, 1.4, 2.4));
     } else {
       this.player.position.set(this.playerX, this.playerY, state.distance);
       this.player.rotation.y = 0;
@@ -2218,20 +2226,19 @@ export class World {
           eyeHeight + this.playerY + (state.sliding ? 0 : Math.sin(this.time * 13) * 0.018),
           state.distance + 0.12
         );
-        this.camera.lookAt(
+        this.lookAtUpright(new THREE.Vector3(
           this.playerX + Math.sin(this.time * 4.5) * 0.08,
           (state.sliding ? 0.38 : 0.62) + this.playerY * 0.12,
           state.distance + 18
-        );
+        ));
       } else {
         this.camera.position.set(this.playerX * 0.55 + Math.sin(this.time * 5.2) * state.shake, 3.45 + this.playerY * 0.22 + Math.sin(this.time * 8) * (0.04 + state.shake), state.distance - 6.4);
-        this.camera.lookAt(this.playerX * 0.25, 1.38 + this.playerY * 0.12, state.distance + 11);
+        this.lookAtUpright(new THREE.Vector3(this.playerX * 0.25, 1.38 + this.playerY * 0.12, state.distance + 11));
       }
     }
     this.monster.rotation.y = (this.isTitle ? Math.PI : state.mode === "qte" || state.jumpscareTimer > 0 ? Math.PI : 0) + Math.sin(this.time * 1.4) * 0.16;
     this.monsterGlow.intensity = 0.12 + (state.danger || 0) * 0.14;
     const lowSanity = Math.max(0, (40 - state.san) / 40);
-    this.camera.rotation.z = 0;
     this.camera.fov = (this.isTitle ? 50 : this.difficulty.fov + (this.firstPerson ? 10 : 0) + lowSanity * Math.sin(this.time * 3.8) * 3.8) + this.strobe * 8;
     this.camera.updateProjectionMatrix();
     const torchSway = state.sliding ? 0.7 : 1;
@@ -2375,7 +2382,7 @@ export class World {
     this.segments.forEach(segment => { segment.group.visible = false; });
     this.camera.fov = 50;
     this.camera.position.set(-0.12, 1.58, -1.52);
-    this.camera.lookAt(0.2, 1.46, 2.4);
+    this.lookAtUpright(new THREE.Vector3(0.2, 1.46, 2.4));
   }
 
   startRun() {
