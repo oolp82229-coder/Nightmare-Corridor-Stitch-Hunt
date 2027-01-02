@@ -416,3 +416,12 @@ html[lang="ja"] .title-center h1, html[lang="ko"] .title-center h1 { font-size: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+.title-center { width: min(100%, 760px); transform: translateY(-3vh); }
+.title-center h1 { font-size: clamp(30px, 4vw, 52px); }
+@media (max-width: 620px) {
+  .title-center { transform: translateY(-1vh); }
+  .title-center h1 { font-size: clamp(19px, 5vw, 28px); }
+  html[lang="zh-TW"] .title-center h1 { font-size: clamp(20px, 5.2vw, 30px); }
+  html[lang="ja"] .title-center h1, html[lang="ko"] .title-center h1 { font-size: clamp(18px, 4.7vw, 27px); }
+}
