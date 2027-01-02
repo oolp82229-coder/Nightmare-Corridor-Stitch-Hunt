@@ -132,13 +132,15 @@ function surfaceMaps(size, kind, renderer) {
     cloth: 116,
     leather: 91,
     flesh: 164,
+    ceiling: 132,
+    concrete: 139,
     wall: 160
   }[kind] || 160;
   d.fillStyle = `rgb(${base},${base - 7},${base - 5})`;
   d.fillRect(0, 0, size, size);
   b.fillStyle = "rgb(132,132,132)";
   b.fillRect(0, 0, size, size);
-  const roughnessBase = { floor: 126, metal: 188, cloth: 224, leather: 176, flesh: 216 }[kind] || 216;
+  const roughnessBase = { floor: 126, metal: 188, cloth: 224, leather: 176, flesh: 216, ceiling: 232, concrete: 224 }[kind] || 216;
   r.fillStyle = `rgb(${roughnessBase},${roughnessBase},${roughnessBase})`;
   r.fillRect(0, 0, size, size);
   const tile = size / (kind === "floor" ? 4 : 5);
@@ -217,6 +219,38 @@ function surfaceMaps(size, kind, renderer) {
       d.lineTo(x + (Math.random() - 0.5) * size * 0.08, y + size * (0.04 + Math.random() * 0.05));
       d.stroke();
     }
+  } else if (kind === "ceiling" || kind === "concrete") {
+    const stainCount = kind === "ceiling" ? 150 : 220;
+    for (let stain = 0; stain < stainCount; stain += 1) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      const radius = size * (0.008 + Math.random() * 0.04);
+      d.fillStyle = `rgba(${kind === "ceiling" ? "52,48,47" : "45,43,42"},${0.025 + Math.random() * 0.09})`;
+      d.beginPath();
+      d.ellipse(x, y, radius, radius * (0.2 + Math.random() * 0.65), Math.random() * Math.PI, 0, Math.PI * 2);
+      d.fill();
+      b.fillStyle = Math.random() > 0.5 ? "rgba(190,190,190,0.28)" : "rgba(58,58,58,0.28)";
+      b.beginPath();
+      b.ellipse(x, y, radius, radius * 0.3, Math.random() * Math.PI, 0, Math.PI * 2);
+      b.fill();
+    }
+    const crackCount = kind === "ceiling" ? 34 : 18;
+    for (let crack = 0; crack < crackCount; crack += 1) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      const length = size * (0.025 + Math.random() * 0.12);
+      d.strokeStyle = "rgba(38,34,34,0.48)";
+      d.lineWidth = Math.max(1, size / 900);
+      d.beginPath();
+      d.moveTo(x, y);
+      d.lineTo(x + length * 0.28, y + length * 0.12);
+      d.lineTo(x + length * 0.54, y - length * 0.08);
+      d.lineTo(x + length, y + length * 0.18);
+      d.stroke();
+      b.strokeStyle = "rgba(52,52,52,0.58)";
+      b.lineWidth = d.lineWidth;
+      b.stroke();
+    }
   }
   for (let i = 0; i < (kind === "metal" ? 42 : 90); i += 1) {
     const x = Math.random() * size;
@@ -283,7 +317,7 @@ export class World {
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.58;
+    this.renderer.toneMappingExposure = 1.9;
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
@@ -325,9 +359,9 @@ export class World {
   }
 
   buildLighting() {
-    this.ambient = new THREE.HemisphereLight(0xc3d8e8, 0x403941, 2.15);
+    this.ambient = new THREE.HemisphereLight(0xc3d8e8, 0x514b49, 2.8);
     this.scene.add(this.ambient);
-    this.keyLight = new THREE.DirectionalLight(0xd4e7f2, 2.35);
+    this.keyLight = new THREE.DirectionalLight(0xd4e7f2, 2.7);
     this.keyLight.position.set(-4, 7, -1);
     this.scene.add(this.keyLight);
     this.flashlight = new THREE.SpotLight(0xf0f6ff, 92, 68, Math.PI / 4.8, 0.5, 1.1);
@@ -368,7 +402,7 @@ export class World {
       const bulb = new THREE.Mesh(boxGeometry(0.86, 0.035, 0.18), new THREE.MeshBasicMaterial({ color: 0xc3e6ee }));
       bulb.position.y = 5.1;
       fixture.add(bulb);
-      const light = new THREE.PointLight(0xc3e6ee, 4.8, 27, 1.6);
+      const light = new THREE.PointLight(0xc3e6ee, 5.6, 30, 1.6);
       light.position.set(0, 4.95, 4 + i * 19);
       fixture.position.z = 4 + i * 19;
       this.scene.add(light);
@@ -392,15 +426,20 @@ export class World {
   }
 
   buildCorridor() {
-    this.floorMat = material(0x292126, 0.18, 0.28);
-    this.wallMat = material(0x33262b, 0.86, 0.1);
-    this.ceilingMat = material(0x17171c, 0.93, 0.02);
-    this.trimMat = material(0x645058, 0.36, 0.62, { emissive: 0x230f18 });
+    this.floorMat = material(0x393336, 0.28, 0.12);
+    this.wallMat = material(0x4a3e3c, 0.9, 0.04);
+    this.ceilingMat = material(0x514a48, 0.95, 0.01);
+    this.trimMat = material(0x675e57, 0.58, 0.34);
+    this.floorSeamMat = material(0x5c5551, 0.78, 0.12);
+    this.bloodPanelMat = material(0x642e30, 0.78, 0.02, { emissive: 0x180507, emissiveIntensity: 0.16 });
     this.floorMat.bumpScale = 0.075;
     this.wallMat.bumpScale = 0.11;
     this.trimMat.bumpScale = 0.035;
-    this.surfaceMaterials = { floor: this.floorMat, wall: this.wallMat, ceiling: this.ceilingMat, metal: this.trimMat };
-    this.laneMat = new THREE.MeshBasicMaterial({ color: 0x6d3034, transparent: true, opacity: 0.56 });
+    this.surfaceMaterials = {
+      floor: this.floorMat, wall: this.wallMat, ceiling: this.ceilingMat,
+      metal: this.trimMat, stone: material(0x77706a, 0.9, 0.02)
+    };
+    this.laneMat = new THREE.MeshBasicMaterial({ color: 0x8d4148, transparent: true, opacity: 0.3 });
     this.riftMat = new THREE.MeshBasicMaterial({ color: 0x8e3156, transparent: true, opacity: 0.52, side: THREE.DoubleSide });
     const wetFloor = new THREE.MeshPhysicalMaterial({
       color: 0x71818a,
@@ -442,7 +481,7 @@ export class World {
         stripe.position.set(x, -0.02, 0);
         group.add(stripe);
       }
-      const bloodPanel = new THREE.Mesh(boxGeometry(0.14, 2.1, 1.1), this.trimMat);
+      const bloodPanel = new THREE.Mesh(boxGeometry(0.14, 2.1, 1.1), this.bloodPanelMat);
       bloodPanel.position.set(i % 2 ? -4.54 : 4.54, 3.1, 1.6);
       group.add(bloodPanel);
       const pipes = new THREE.Mesh(boxGeometry(0.16, 0.16, CONFIG.segmentLength - 1), this.trimMat);
@@ -476,7 +515,7 @@ export class World {
       }
       const columnMaterial = this.trimMat;
       for (const x of [-4.47, 4.47]) {
-        for (const z of [-4, 0, 4]) {
+        for (const z of [0]) {
           const pilaster = new THREE.Mesh(boxGeometry(0.3, 5.12, 0.62), columnMaterial);
           pilaster.position.set(x, 2.45, z);
           group.add(pilaster);
@@ -501,7 +540,7 @@ export class World {
       }
       for (const side of [-1, 1]) {
         for (const z of [-4.5, -1.5, 1.5, 4.5]) {
-          const floorSeam = new THREE.Mesh(boxGeometry(3.55, 0.012, 0.025), this.trimMat);
+          const floorSeam = new THREE.Mesh(boxGeometry(3.55, 0.012, 0.025), this.floorSeamMat);
           floorSeam.position.set(side * 2.45, -0.018, z);
           group.add(floorSeam);
         }
@@ -1222,7 +1261,7 @@ export class World {
     this.surfaceMaterials.skin = skin;
 
     this.monster = new THREE.Group();
-    const flesh = material(0x573136, 0.52, 0.05, { emissive: 0x25080d, emissiveIntensity: 0.7 });
+    const flesh = material(0x75464a, 0.62, 0.02, { emissive: 0x180508, emissiveIntensity: 0.32 });
     flesh.bumpScale = 0.095;
     this.surfaceMaterials.flesh = flesh;
     const bone = material(0x9e817a, 0.62, 0.12);
@@ -1233,16 +1272,16 @@ export class World {
     core.rotation.z = -0.18;
     ellipsoid(this.monster, [-0.26, 1.58, -0.04], [0.38, 0.64, 0.38], flesh, 16).rotation.z = 0.26;
     ellipsoid(this.monster, [0.3, 1.13, -0.06], [0.34, 0.58, 0.31], flesh, 16).rotation.z = -0.36;
-    const ribMat = material(0xb0887d, 0.72, 0.02);
+    const ribMat = material(0x71393c, 0.82, 0.01);
     const blackSuture = material(0x171719, 0.72, 0.5);
-    for (let rib = 0; rib < 5; rib += 1) {
-      const y = 1.02 + rib * 0.16;
+    for (let rib = 0; rib < 3; rib += 1) {
+      const y = 1.08 + rib * 0.23;
       tube(this.monster, [
         [-0.42, y + 0.11, 0.29],
         [-0.18, y, 0.39],
         [0.04, y - 0.06, 0.4],
         [0.31, y + 0.03, 0.31]
-      ], 0.025, ribMat, 12);
+      ], 0.018, ribMat, 12);
     }
     for (const [position, scale, rotation] of [
       [[-0.44, 1.69, 0.08], [0.32, 0.4, 0.33], 0.44],
@@ -1357,34 +1396,27 @@ export class World {
       this.monster.add(limb);
       this.monsterLimbs.push({ limb, phase: sx * 2.1 + sy });
     }
-    const stapleMat = material(0xc0aaa1, 0.22, 0.82);
-    for (let i = 0; i < 28; i += 1) {
-      const x = (i % 7 - 3) * 0.13;
-      const y = 0.84 + Math.floor(i / 7) * 0.29;
-      const staple = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.014, 6, 12, Math.PI), stapleMat);
+    const stapleMat = material(0x321f23, 0.78, 0.08);
+    for (let i = 0; i < 12; i += 1) {
+      const x = (i % 4 - 1.5) * 0.23;
+      const y = 0.93 + Math.floor(i / 4) * 0.43;
+      const staple = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.011, 6, 12, Math.PI), stapleMat);
       staple.position.set(x, y, 0.39 - Math.abs(x) * 0.13);
       staple.rotation.z = Math.PI + (i % 2 ? 0.16 : -0.16);
       this.monster.add(staple);
-      ellipsoid(this.monster, [x - 0.047, y, 0.39 - Math.abs(x) * 0.13], [0.02, 0.02, 0.02], iron, 8);
-      ellipsoid(this.monster, [x + 0.047, y, 0.39 - Math.abs(x) * 0.13], [0.02, 0.02, 0.02], iron, 8);
+      ellipsoid(this.monster, [x - 0.04, y, 0.39 - Math.abs(x) * 0.13], [0.014, 0.014, 0.014], blackSuture, 8);
+      ellipsoid(this.monster, [x + 0.04, y, 0.39 - Math.abs(x) * 0.13], [0.014, 0.014, 0.014], blackSuture, 8);
     }
-    const chainMat = material(0x5b5554, 0.3, 0.86);
-    for (let linkIndex = 0; linkIndex < 13; linkIndex += 1) {
-      const t = linkIndex / 12;
-      const x = THREE.MathUtils.lerp(0.56, 1.0, t) + Math.sin(t * Math.PI * 3) * 0.045;
-      const y = THREE.MathUtils.lerp(1.34, 0.37, t);
-      const z = THREE.MathUtils.lerp(0.18, 0.38, t);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.026, 6, 12), chainMat);
-      ring.position.set(x, y, z);
-      ring.rotation.x = Math.PI / 2;
-      ring.rotation.z = t * Math.PI * 4;
-      this.monster.add(ring);
-      if (linkIndex % 3 === 0) {
-        const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.016, 5, 14), iron);
-        shackle.position.set(x + 0.035, y - 0.06, z + 0.015);
-        shackle.rotation.set(Math.PI / 2, 0.18, t * Math.PI * 2);
-        this.monster.add(shackle);
-      }
+    for (let scar = 0; scar < 5; scar += 1) {
+      const t = scar / 4;
+      const x = THREE.MathUtils.lerp(0.58, 0.96, t);
+      const y = THREE.MathUtils.lerp(1.3, 0.46, t);
+      const z = THREE.MathUtils.lerp(0.22, 0.38, t);
+      tube(this.monster, [
+        [x - 0.045, y + 0.08, z],
+        [x + 0.06, y, z + 0.04],
+        [x - 0.025, y - 0.08, z + 0.02]
+      ], 0.018, blackSuture, 8);
     }
     for (let faceStitch = 0; faceStitch < 10; faceStitch += 1) {
       const x = -0.28 + faceStitch * 0.062;
@@ -1399,12 +1431,12 @@ export class World {
       const x = (vein - 3.5) * 0.1;
       tube(this.monster, [[x, 0.76, 0.34], [x + 0.08, 1.1, 0.43], [x - 0.05, 1.45, 0.42], [x + 0.1, 1.78, 0.34]], 0.018, veinMat, 12);
     }
-    for (let spike = 0; spike < 6; spike += 1) {
-      const x = -0.45 + spike * 0.18;
-      const y = 1.48 + Math.sin(spike * 1.2) * 0.28;
-      const vertebra = ellipsoid(this.monster, [x, y, -0.31], [0.13, 0.17, 0.13], ribMat, 14);
+    for (let spike = 0; spike < 4; spike += 1) {
+      const x = -0.38 + spike * 0.25;
+      const y = 1.48 + Math.sin(spike * 1.2) * 0.24;
+      const vertebra = ellipsoid(this.monster, [x, y, -0.31], [0.1, 0.13, 0.1], ribMat, 14);
       vertebra.rotation.z = (spike % 2 ? 1 : -1) * 0.2;
-      const quill = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.44 + spike % 2 * 0.15, 8), bone);
+      const quill = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.26 + spike % 2 * 0.08, 8), bone);
       quill.position.set(x, y + 0.12, -0.43);
       quill.rotation.z = -0.72 + spike * 0.27;
       this.monster.add(quill);
@@ -1717,6 +1749,17 @@ export class World {
         rim.rotation.x = Math.PI / 2;
         rim.position.y = 0.025;
         group.add(rim);
+        const warningRing = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.045, 6, 24), this.obstacleMaterials.warning);
+        warningRing.rotation.x = Math.PI / 2;
+        warningRing.position.y = 0.026;
+        group.add(warningRing);
+        for (let marker = 0; marker < 8; marker += 1) {
+          const angle = marker / 8 * Math.PI * 2;
+          const stripe = new THREE.Mesh(boxGeometry(0.19, 0.025, 0.065), this.obstacleMaterials.dark);
+          stripe.position.set(Math.cos(angle) * 1.08, 0.04, Math.sin(angle) * 1.08);
+          stripe.rotation.y = -angle;
+          group.add(stripe);
+        }
         for (let crack = 0; crack < 12; crack += 1) {
           const angle = crack / 12 * Math.PI * 2;
           const start = [Math.cos(angle) * 0.88, 0.028, Math.sin(angle) * 0.88];
@@ -1742,12 +1785,21 @@ export class World {
         const beam = new THREE.Mesh(boxGeometry(1.35, 0.16, 0.22), this.obstacleMaterials.rusty);
         beam.position.y = 1.76;
         group.add(beam);
-        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.24, 3), this.obstacleMaterials.stone);
-        blade.position.set(0, 1.5, 0.02);
-        blade.rotation.x = Math.PI;
+        const bladeShape = new THREE.Shape();
+        bladeShape.moveTo(-0.54, 0.12);
+        bladeShape.lineTo(0.54, 0.12);
+        bladeShape.lineTo(0.42, -0.02);
+        bladeShape.lineTo(0, -0.3);
+        bladeShape.lineTo(-0.42, -0.02);
+        bladeShape.closePath();
+        const bladeMaterial = new THREE.MeshStandardMaterial({
+          color: 0xaab4b7, metalness: 0.82, roughness: 0.24, side: THREE.DoubleSide
+        });
+        const blade = new THREE.Mesh(new THREE.ShapeGeometry(bladeShape), bladeMaterial);
+        blade.position.set(0, 1.52, 0.12);
         group.add(blade);
         const bladeEdge = new THREE.Mesh(boxGeometry(0.98, 0.025, 0.08), this.obstacleMaterials.glow);
-        bladeEdge.position.set(0, 1.37, 0.05);
+        bladeEdge.position.set(0, 1.23, 0.16);
         group.add(bladeEdge);
         for (let tooth = 0; tooth < 5; tooth += 1) {
           const toothMesh = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 4), this.obstacleMaterials.stone);
@@ -1827,42 +1879,58 @@ export class World {
       } else if (kind === "zombie") {
         const cabinet = material(0x52605f, 0.38, 0.74);
         const cabinetDark = material(0x273333, 0.48, 0.7);
-        const locker = new THREE.Mesh(boxGeometry(1.48, 2.18, 0.68), cabinet);
-        locker.position.set(0, 1.09, 0);
-        group.add(locker);
+        const back = new THREE.Mesh(boxGeometry(1.42, 2.12, 0.12), cabinetDark);
+        back.position.set(0, 1.06, -0.3);
+        group.add(back);
+        for (const x of [-0.7, 0.7]) {
+          const sidePanel = new THREE.Mesh(boxGeometry(0.1, 2.12, 0.7), cabinet);
+          sidePanel.position.set(x, 1.06, 0.02);
+          group.add(sidePanel);
+          const hinge = new THREE.Mesh(boxGeometry(0.08, 2.1, 0.08), this.obstacleMaterials.rusty);
+          hinge.position.set(x * 0.94, 1.06, 0.08);
+          group.add(hinge);
+        }
         for (const side of [-1, 1]) {
-          const door = new THREE.Mesh(boxGeometry(0.68, 2.08, 0.045), side < 0 ? cabinetDark : cabinet);
-          door.position.set(side * 0.37, 1.1, 0.36);
+          const door = new THREE.Mesh(boxGeometry(0.68, 2.06, 0.055), side < 0 ? cabinetDark : cabinet);
+          door.position.set(side * 0.62, 1.08, 0.26);
+          door.rotation.y = side * 0.45;
           group.add(door);
           const vent = new THREE.Mesh(boxGeometry(0.22, 0.28, 0.025), this.obstacleMaterials.rusty);
-          vent.position.set(side * 0.37, 1.82, 0.39);
+          vent.position.set(side * 0.62, 1.82, 0.36);
+          vent.rotation.y = side * 0.45;
           group.add(vent);
           for (let slot = 0; slot < 4; slot += 1) {
             const slat = new THREE.Mesh(boxGeometry(0.16, 0.025, 0.025), cabinetDark);
-            slat.position.set(side * 0.37, 1.72 + slot * 0.065, 0.41);
+            slat.position.set(side * 0.62, 1.72 + slot * 0.065, 0.38);
+            slat.rotation.y = side * 0.45;
             group.add(slat);
           }
           const handle = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 6, 12), this.obstacleMaterials.glow);
-          handle.position.set(side * 0.37 + (side < 0 ? 0.21 : -0.21), 1.08, 0.405);
+          handle.position.set(side * 0.62 + (side < 0 ? 0.21 : -0.21), 1.08, 0.37);
           group.add(handle);
           const numberPlate = new THREE.Mesh(boxGeometry(0.24, 0.13, 0.025), material(0xb9c0b4, 0.45, 0.25));
-          numberPlate.position.set(side * 0.37, 1.39, 0.405);
+          numberPlate.position.set(side * 0.62, 1.39, 0.38);
+          numberPlate.rotation.y = side * 0.45;
           group.add(numberPlate);
         }
-        const topDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.78, 14), this.obstacleMaterials.rusty);
-        topDrum.rotation.z = Math.PI / 2;
-        topDrum.position.set(0.1, 2.48, 0.02);
-        group.add(topDrum);
+        const corpse = new THREE.Group();
+        ellipsoid(corpse, [0, 0.82, 0], [0.35, 0.46, 0.27], this.obstacleMaterials.flesh, 18);
+        ellipsoid(corpse, [0.02, 1.38, 0.06], [0.25, 0.27, 0.24], this.obstacleMaterials.flesh, 18);
+        ellipsoid(corpse, [0.02, 1.33, 0.27], [0.21, 0.11, 0.08], this.obstacleMaterials.rustDark, 14);
+        const corpseEye = new THREE.MeshBasicMaterial({ color: 0xff293a });
         for (const side of [-1, 1]) {
-          const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.85, 14), this.obstacleMaterials.rusty);
-          barrel.position.set(side * 0.78, 0.42, 0.03);
-          group.add(barrel);
-          for (const y of [0.17, 0.42, 0.67]) {
-            const band = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.024, 5, 16), cabinetDark);
-            band.position.set(side * 0.78, y, 0.03);
-            band.rotation.x = Math.PI / 2;
-            group.add(band);
-          }
+          ellipsoid(corpse, [side * 0.085, 1.4, 0.285], [0.035, 0.028, 0.018], corpseEye, 10);
+          link(corpse, [side * 0.25, 1.05, 0.02], [side * 0.82, 0.68, 0.2], 0.09, this.obstacleMaterials.flesh, 10);
+          ellipsoid(corpse, [side * 0.84, 0.66, 0.23], [0.14, 0.1, 0.13], this.obstacleMaterials.flesh, 12);
+          link(corpse, [side * 0.16, 0.48, 0], [side * 0.54, 0.18, 0.18], 0.12, this.obstacleMaterials.flesh, 10);
+        }
+        corpse.position.z = 0.43;
+        group.add(corpse);
+        for (const side of [-1, 1]) {
+          const number = new THREE.Mesh(boxGeometry(0.16, 0.1, 0.03), this.obstacleMaterials.warning);
+          number.position.set(side * 0.39, 1.36, 0.42);
+          number.rotation.y = side * 0.45;
+          group.add(number);
         }
       } else if (kind === "bloodhand") {
         const blood = material(0x751621, 0.25, 0.12, { emissive: 0x9b1024, emissiveIntensity: 1.5, transparent: true, opacity: 0.84 });
@@ -1940,7 +2008,7 @@ export class World {
       this.obstaclePool.push({ root, meshes, fakeAura, fakeCue, active: false, kind: "barricade", lane: 1, z: 0, fake: false });
     }
     const pickupMaterials = {
-      shell: material(0x9baeb1, 0.22, 0.72, { emissive: 0x174b55, emissiveIntensity: 1.2 }),
+      shell: material(0x35b85a, 0.27, 0.3, { emissive: 0x083b16, emissiveIntensity: 0.55 }),
       glow: material(0x71edaa, 0.18, 0.25, { emissive: 0x30d878, emissiveIntensity: 2.2 }),
       positive: material(0xa6c0c6, 0.2, 0.88, { emissive: 0x4c8790, emissiveIntensity: 0.22 }),
       negative: material(0xd5a64d, 0.24, 0.82),
@@ -1952,27 +2020,34 @@ export class World {
       ink: material(0x701f2b, 0.72, 0.04),
       tape: material(0x252930, 0.32, 0.58)
     };
+    const boltShape = new THREE.Shape();
+    boltShape.moveTo(-0.025, 0.11);
+    boltShape.lineTo(0.055, 0.11);
+    boltShape.lineTo(0.012, 0.025);
+    boltShape.lineTo(0.06, 0.025);
+    boltShape.lineTo(-0.035, -0.11);
+    boltShape.lineTo(-0.006, -0.025);
+    boltShape.lineTo(-0.06, -0.025);
+    boltShape.closePath();
+    const boltMaterial = new THREE.MeshBasicMaterial({ color: 0xf3ff97, side: THREE.DoubleSide });
     for (let i = 0; i < 22; i += 1) {
       const mesh = new THREE.Group();
       const variants = {};
       const battery = new THREE.Group();
       const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.52, 12), pickupMaterials.shell);
-      cell.rotation.z = Math.PI / 2;
       battery.add(cell);
       for (const side of [-1, 1]) {
         const electrode = new THREE.Mesh(new THREE.CylinderGeometry(side > 0 ? 0.075 : 0.045, side > 0 ? 0.075 : 0.045, 0.09, 10), side > 0 ? pickupMaterials.positive : pickupMaterials.negative);
-        electrode.rotation.z = Math.PI / 2;
-        electrode.position.x = side * 0.3;
+        electrode.position.y = side * 0.3;
         battery.add(electrode);
         const terminal = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), pickupMaterials.positive);
-        terminal.position.x = side * 0.36;
+        terminal.position.y = side * 0.36;
         battery.add(terminal);
       }
-      for (let stripe = 0; stripe < 3; stripe += 1) {
-        const powerWindow = new THREE.Mesh(boxGeometry(0.055, 0.22, 0.16), pickupMaterials.glow);
-        powerWindow.position.set(-0.09 + stripe * 0.09, 0, 0.11);
-        battery.add(powerWindow);
-      }
+      const bolt = new THREE.Mesh(new THREE.ShapeGeometry(boltShape), boltMaterial);
+      bolt.position.z = -0.122;
+      battery.add(bolt);
+      battery.rotation.z = -0.18;
       variants.battery = battery;
 
       const pill = new THREE.Group();
@@ -2107,6 +2182,8 @@ export class World {
     const mapSets = {
       floor: surfaceMaps(size, "floor", this.renderer),
       wall: surfaceMaps(size, "wall", this.renderer),
+      ceiling: surfaceMaps(size, "ceiling", this.renderer),
+      concrete: surfaceMaps(size, "concrete", this.renderer),
       metal: surfaceMaps(size, "metal", this.renderer),
       flesh: surfaceMaps(size, "flesh", this.renderer),
       cloth: surfaceMaps(size, "cloth", this.renderer),
@@ -2118,7 +2195,9 @@ export class World {
         kind === "leather" ? "leather" :
           kind === "flesh" || kind === "obstacleFlesh" || kind === "skin" ? "flesh" :
             kind === "rusty" || kind === "metal" ? "metal" :
-              kind === "stone" || kind === "wall" || kind === "ceiling" ? "wall" : "floor";
+              kind === "ceiling" ? "ceiling" :
+                kind === "stone" ? "concrete" :
+                  kind === "wall" ? "wall" : "floor";
       const maps = mapSets[mapKind];
       mat.map = maps.map;
       mat.bumpMap = maps.bumpMap;
@@ -2144,7 +2223,7 @@ export class World {
   setCharacter(character) {
     this.character = character;
     const female = character === "female";
-    this.playerCoat.color.setHex(female ? 0x54232e : 0x1b2b3e);
+    this.playerCoat.color.setHex(female ? 0x704049 : 0x30475a);
     this.playerBaseTorso.visible = !female;
     this.femaleCoatMesh.visible = female;
     this.femaleBelt.visible = female;
@@ -2183,7 +2262,7 @@ export class World {
     this.composer?.setPixelRatio(this.renderer.getPixelRatio());
     this.composer?.setSize(window.innerWidth, window.innerHeight);
     this.bloomPass?.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.toneMappingExposure = mode === "cinematic" ? 1.58 : 1.38;
+    this.renderer.toneMappingExposure = mode === "cinematic" ? 1.9 : 1.7;
     this.renderer.setClearColor(mode === "cinematic" ? 0x08090d : 0x06070a);
     this.refreshQuality(mode);
   }
@@ -2215,9 +2294,12 @@ export class World {
   setBiome(index) {
     this.biomeIndex = ((index % CONFIG.biomes.length) + CONFIG.biomes.length) % CONFIG.biomes.length;
     const biome = CONFIG.biomes[this.biomeIndex];
-    this.floorMat.color.setHex(biome.floor);
-    this.wallMat.color.setHex(biome.wall);
-    this.trimMat.color.set(biome.accent);
+    this.floorMat.color.setHex(biome.floor).multiplyScalar(1.48);
+    this.wallMat.color.setHex(biome.wall).multiplyScalar(1.58);
+    this.ceilingMat.color.setHex(0x736b67);
+    const trimColors = [0x776b63, 0x796a55, 0x647078, 0x65756e, 0x7b625c, 0x627684];
+    this.trimMat.color.setHex(trimColors[this.biomeIndex]);
+    this.floorSeamMat.color.setHex(trimColors[this.biomeIndex]).multiplyScalar(0.78);
     this.laneMat.color.set(biome.accent);
     this.scene.fog.color.setHex(biome.fog);
     this.scene.background.setHex(biome.fog);
@@ -2365,27 +2447,34 @@ export class World {
       });
     }
     const revealMonster = state.mode === "qte" || state.jumpscareTimer > 0;
-    this.monster.visible = this.isTitle || revealMonster;
+    const showMonster = this.isTitle || state.mode === "playing" || revealMonster;
+    this.monster.visible = showMonster;
+    this.monster.scale.setScalar(this.isTitle ? 0.76 : 1.04);
     this.titleStage.visible = this.isTitle;
     if (this.isTitle) {
-      this.player.position.set(-1.02 + Math.sin(this.time * 1.1) * 0.035, -0.04 + Math.sin(this.time * 1.25) * 0.015, 2.35);
+      this.player.position.set(-1.32 + Math.sin(this.time * 1.1) * 0.035, -0.04 + Math.sin(this.time * 1.25) * 0.015, 2.1);
       this.player.rotation.y = Math.PI;
-      this.monster.position.set(2.12 + Math.sin(this.time * 0.9) * 0.04, 0.02, 5.15);
+      this.monster.position.set(1.12 + Math.sin(this.time * 0.9) * 0.04, 0.02, 5.65);
       this.titleGaze.visible = false;
       this.titleGaze.scale.y = 1 + Math.sin(this.time * 1.45) * 0.012;
       this.titleEyeLight.intensity = 0;
       this.camera.position.set(-0.05 + Math.sin(this.time * 0.65) * 0.045, 1.58 + Math.cos(this.time * 0.9) * 0.025, -1.52);
-      this.lookAtUpright(new THREE.Vector3(0.38, 1.4, 2.4));
+      this.lookAtUpright(new THREE.Vector3(0.12, 1.38, 2.65));
     } else {
       this.player.position.set(this.playerX, this.playerY, state.distance);
       this.player.rotation.y = 0;
       const revealZ = state.mode === "qte" || state.jumpscareTimer > 0;
+      const monsterLane = this.playerX < -1.1 ? 1 : this.playerX > 1.1 ? 1 : 2;
+      const monsterX = revealZ
+        ? this.playerX + (this.playerX < 0.1 ? 1.35 : -1.35)
+        : CONFIG.lanes[monsterLane];
+      const monsterZ = revealZ
+        ? state.distance + (this.firstPerson ? 1.8 : -2.3)
+        : state.distance + (state.mode === "playing" ? 3.8 : -Math.max(8.8, state.monsterDistance + 3.4));
       this.monster.position.set(
-        this.playerX + (revealZ ? (this.playerX < 0.1 ? 1.35 : -1.35) : Math.sin(this.time * 2.2) * 0.35),
+        monsterX,
         Math.abs(Math.sin(this.time * 7)) * 0.08,
-        revealZ && this.firstPerson
-          ? state.distance + 1.8
-          : state.distance - (revealZ ? 2.3 : Math.max(8.8, state.monsterDistance + 3.4))
+        monsterZ
       );
       if (this.firstPerson) {
         const eyeHeight = state.sliding ? 1.04 : 1.68;
@@ -2404,8 +2493,8 @@ export class World {
         this.lookAtUpright(new THREE.Vector3(this.playerX + 0.18, 1.38 + this.playerY * 0.12, state.distance + 11));
       }
     }
-    this.monster.rotation.y = (this.isTitle ? Math.PI : state.mode === "qte" || state.jumpscareTimer > 0 ? Math.PI : 0) + Math.sin(this.time * 1.4) * 0.16;
-    this.monsterGlow.intensity = 0.12 + (state.danger || 0) * 0.14;
+    this.monster.rotation.y = Math.PI + Math.sin(this.time * 1.4) * 0.16;
+    this.monsterGlow.intensity = (this.isTitle ? 0.58 : showMonster ? 0.42 : 0.12) + (state.danger || 0) * 0.14;
     const lowSanity = Math.max(0, (40 - state.san) / 40);
     this.camera.fov = (this.isTitle ? 50 : this.difficulty.fov + (this.firstPerson ? 10 : 0) + lowSanity * Math.sin(this.time * 3.8) * 3.8) + this.strobe * 8;
     this.camera.updateProjectionMatrix();
@@ -2413,7 +2502,7 @@ export class World {
     if (this.isTitle) {
       const lookAround = Math.sin(this.time * 1.7) * 0.52;
       this.flashlight.position.set(this.player.position.x - 0.63 + lookAround * 0.3, 0.68, this.player.position.z + 0.02);
-      this.flashlightTarget.position.set(this.player.position.x - 0.82 + lookAround * 4.5, 0.98, -9);
+      this.flashlightTarget.position.set(this.player.position.x + lookAround * 0.5, 0.22, this.player.position.z + 15);
       this.flashlightProp.rotation.x = 0;
     } else if (this.firstPerson) {
       const torchSwayX = Math.sin(this.time * 8) * 0.025;
@@ -2451,15 +2540,15 @@ export class World {
       1.8 + this.monster.position.y,
       this.monster.position.z + (this.isTitle ? -0.42 : 0.36)
     );
-    this.monsterFill.intensity = this.isTitle ? 0.9 : !this.blackout ? 1.25 : 0.65;
-    this.monsterFill.visible = this.isTitle || revealMonster;
+    this.monsterFill.intensity = this.isTitle ? 1.5 : !this.blackout ? 2.1 : 0.85;
+    this.monsterFill.visible = showMonster;
     this.monsterRim.position.set(
       this.monster.position.x + 0.42,
       2.5 + this.monster.position.y,
       this.monster.position.z + (this.isTitle ? 0.55 : -0.45)
     );
     this.monsterRim.intensity = this.isTitle ? 2.15 : (this.blackout ? 0.7 : 1.8);
-    this.monsterRim.visible = this.isTitle || revealMonster;
+    this.monsterRim.visible = showMonster;
     for (const mote of this.dustMotes) {
       mote.position.set(
         mote.userData.baseX + Math.sin(this.time * 0.7 + mote.userData.phase) * 0.3,
