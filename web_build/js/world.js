@@ -2231,7 +2231,7 @@ export class World {
     this.monster.rotation.y = (this.isTitle ? Math.PI : state.mode === "qte" || state.jumpscareTimer > 0 ? Math.PI : 0) + Math.sin(this.time * 1.4) * 0.16;
     this.monsterGlow.intensity = 0.12 + (state.danger || 0) * 0.14;
     const lowSanity = Math.max(0, (40 - state.san) / 40);
-    this.camera.rotation.z = Math.sin(this.time * 2.8) * lowSanity * 0.035;
+    this.camera.rotation.z = 0;
     this.camera.fov = (this.isTitle ? 50 : this.difficulty.fov + (this.firstPerson ? 10 : 0) + lowSanity * Math.sin(this.time * 3.8) * 3.8) + this.strobe * 8;
     this.camera.updateProjectionMatrix();
     const torchSway = state.sliding ? 0.7 : 1;
