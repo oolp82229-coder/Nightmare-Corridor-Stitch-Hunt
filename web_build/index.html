@@ -7,7 +7,7 @@
     <meta name="description" content="Run from the thing stitched together beneath the corridor.">
     <link rel="icon" href="data:,">
     <title>Nightmare Corridor: Stitch Hunt</title>
-    <link rel="stylesheet" href="./style.css?v=8">
+    <link rel="stylesheet" href="./style.css?v=16">
     <script type="importmap">
       {
         "imports": {
@@ -16,7 +16,7 @@
         }
       }
     </script>
-    <script type="module" src="./js/main.js?v=7"></script>
+    <script type="module" src="./js/main.js?v=9"></script>
   </head>
   <body>
     <main id="game-shell">
@@ -84,14 +84,19 @@
 
       <div id="toast-slot" class="toast-slot" aria-live="polite" aria-atomic="true"></div>
       <div id="touch-controls" class="touch-controls hidden">
-        <button data-action="left" aria-label="Move left">‹</button>
-        <button data-action="jump" aria-label="Jump">↑</button>
-        <button data-action="slide" aria-label="Slide">↓</button>
-        <button data-action="right" aria-label="Move right">›</button>
-        <button data-action="strobe" class="strobe-touch" aria-label="Use strobe">⚡</button>
+        <div class="touch-pad touch-movement" role="group" aria-label="Touch movement controls">
+          <button data-action="left" aria-label="Move left">‹</button>
+          <button data-action="right" aria-label="Move right">›</button>
+        </div>
+        <div class="touch-pad touch-actions" role="group" aria-label="Touch action controls">
+          <button data-action="jump" aria-label="Jump">↑</button>
+          <button data-action="slide" aria-label="Slide">↓</button>
+          <button data-action="strobe" class="strobe-touch" aria-label="Use strobe">⚡</button>
+        </div>
       </div>
 
       <section id="title-screen" class="screen title-screen">
+        <div class="title-gaze-fallback" aria-hidden="true"><span></span><i></i><i></i></div>
         <nav class="title-toolbar" aria-label="Main menu">
           <div class="toolbar-actions">
             <button data-open="settings" data-i18n="settings">⚙ SETTINGS</button>
