@@ -5,11 +5,12 @@ import { InputManager } from "./input.js?v=7";
 import { Locale } from "./locale.js?v=7";
 import { Storage } from "./storage.js?v=7";
 import { GameUI } from "./ui.js?v=7";
-import { World } from "./world.js?v=7";
+import { World } from "./world.js?v=9";
 
 const storage = new Storage();
 const locale = new Locale(storage.data.language || "en");
 const world = new World(document.querySelector("#world"), storage.data.settings.graphicsMode);
+document.documentElement.classList.add("webgl-ready");
 world.setPerspective(storage.data.settings.firstPerson);
 const audio = new AudioManager(storage.data.settings);
 let game;

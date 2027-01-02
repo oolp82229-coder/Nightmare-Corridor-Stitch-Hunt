@@ -1298,12 +1298,19 @@ export class World {
 
   buildTitleStage() {
     this.titleStage = new THREE.Group();
-    const masonry = new THREE.Mesh(boxGeometry(10.8, 5.55, 0.55), this.wallMat);
-    masonry.position.set(0, 2.72, 7.2);
-    this.titleStage.add(masonry);
+    const wallSections = [
+      { size: [5.45, 5.55, 0.55], position: [-2.675, 2.72, 7.2] },
+      { size: [2.75, 5.55, 0.55], position: [4.025, 2.72, 7.2] },
+      { size: [2.65, 1.4, 0.55], position: [1.35, 4.85, 7.2] }
+    ];
+    for (const section of wallSections) {
+      const wall = new THREE.Mesh(boxGeometry(...section.size), this.wallMat);
+      wall.position.set(...section.position);
+      this.titleStage.add(wall);
+    }
     const dark = material(0x05070a, 0.98, 0.02);
     const doorDepth = new THREE.Mesh(boxGeometry(2.35, 3.9, 0.13), dark);
-    doorDepth.position.set(1.35, 1.96, 6.88);
+    doorDepth.position.set(1.35, 1.96, 7.42);
     this.titleStage.add(doorDepth);
     const iron = this.trimMat;
     const frame = [
@@ -1369,6 +1376,75 @@ export class World {
     const doorGlow = new THREE.PointLight(0x991525, 2.2, 7, 1.7);
     doorGlow.position.set(1.3, 3.2, 6.1);
     this.titleStage.add(doorGlow);
+    const fissure = new THREE.Group();
+    fissure.position.set(1.15, 1.65, 6.72);
+    const opening = new THREE.Shape();
+    opening.moveTo(-0.2, 0);
+    opening.lineTo(-0.11, 0.31);
+    opening.lineTo(-0.2, 0.62);
+    opening.lineTo(-0.04, 0.91);
+    opening.lineTo(-0.16, 1.17);
+    opening.lineTo(-0.24, 1.44);
+    opening.lineTo(-0.1, 1.69);
+    opening.lineTo(-0.19, 1.94);
+    opening.lineTo(-0.08, 2.22);
+    opening.lineTo(0.13, 2.16);
+    opening.lineTo(0.08, 1.88);
+    opening.lineTo(0.2, 1.62);
+    opening.lineTo(0.1, 1.36);
+    opening.lineTo(0.23, 1.08);
+    opening.lineTo(0.08, 0.82);
+    opening.lineTo(0.17, 0.57);
+    opening.lineTo(0.03, 0.3);
+    opening.lineTo(0.12, 0.04);
+    opening.closePath();
+    const fissureInterior = new THREE.Mesh(
+      new THREE.ShapeGeometry(opening),
+      new THREE.MeshBasicMaterial({ color: 0x020204, side: THREE.DoubleSide })
+    );
+    fissure.add(fissureInterior);
+    const fissureEdge = material(0x24171b, 0.92, 0.08, { emissive: 0x26070e, emissiveIntensity: 0.26 });
+    for (const side of [-1, 1]) {
+      tube(fissure, [
+        [side * 0.23, 0.08, 0.015],
+        [side * 0.15, 0.48, 0.015],
+        [side * 0.22, 0.78, 0.015],
+        [side * 0.11, 1.12, 0.015],
+        [side * 0.19, 1.42, 0.015],
+        [side * 0.08, 1.78, 0.015],
+        [side * 0.15, 2.16, 0.015]
+      ], 0.025, fissureEdge, 18);
+    }
+    tube(fissure, [[-0.18, 0.75, 0.02], [-0.39, 0.62, 0.02], [-0.51, 0.42, 0.02]], 0.018, fissureEdge, 10);
+    tube(fissure, [[0.13, 1.68, 0.02], [0.35, 1.81, 0.02], [0.46, 2.05, 0.02]], 0.018, fissureEdge, 10);
+    const socket = material(0x10090c, 0.5, 0.06);
+    const redEye = new THREE.MeshStandardMaterial({
+      color: 0xff303c,
+      emissive: 0xd00018,
+      emissiveIntensity: 2.1,
+      roughness: 0.24,
+      metalness: 0.08
+    });
+    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x170408 });
+    const eyeGlint = new THREE.MeshBasicMaterial({ color: 0xffd5ce });
+    for (const side of [-1, 1]) {
+      const eyeX = side * 0.135;
+      ellipsoid(fissure, [eyeX, 1.34, 0.085], [0.115, 0.07, 0.045], socket, 20);
+      ellipsoid(fissure, [eyeX, 1.34, 0.12], [0.084, 0.041, 0.03], redEye, 24);
+      ellipsoid(fissure, [eyeX - 0.018, 1.34, 0.147], [0.018, 0.034, 0.012], pupilMat, 14);
+      ellipsoid(fissure, [eyeX - 0.036, 1.356, 0.158], [0.008, 0.008, 0.006], eyeGlint, 8);
+      tube(fissure, [
+        [eyeX - 0.12, 1.42, 0.085],
+        [eyeX - 0.04, 1.47, 0.105],
+        [eyeX + 0.06, 1.46, 0.105],
+        [eyeX + 0.12, 1.41, 0.085]
+      ], 0.022, fissureEdge, 12);
+    }
+    this.titleGaze = fissure;
+    this.titleStage.add(fissure);
+    this.titleEyeLight = new THREE.PointLight(0xf21e32, 1.05, 2.6, 2);
+    this.titleEyeLight.position.set(1.15, 2.99, 6.58);
+    this.titleStage.add(this.titleEyeLight);
     this.titleStage.visible = true;
     this.scene.add(this.titleStage);
   }
@@ -2113,13 +2189,15 @@ export class World {
         child.visible = this.playerArms.includes(child);
       });
     }
-    const revealMonster = this.isTitle || state.mode === "qte" || state.jumpscareTimer > 0;
-    this.monster.visible = revealMonster;
+    const revealMonster = state.mode === "qte" || state.jumpscareTimer > 0;
+    this.monster.visible = !this.isTitle && revealMonster;
     this.titleStage.visible = this.isTitle;
     if (this.isTitle) {
       this.player.position.set(-1.02 + Math.sin(this.time * 1.1) * 0.035, -0.04 + Math.sin(this.time * 1.25) * 0.015, 0.35);
       this.player.rotation.y = Math.PI;
       this.monster.position.set(1.05 + Math.sin(this.time * 0.9) * 0.04, 0.05, 6.3);
+      this.titleGaze.scale.y = 1 + Math.sin(this.time * 1.45) * 0.012;
+      this.titleEyeLight.intensity = 0.82 + (Math.sin(this.time * 2.15) + 1) * 0.16;
       this.camera.position.set(-0.05 + Math.sin(this.time * 0.65) * 0.045, 1.58 + Math.cos(this.time * 0.9) * 0.025, -1.52);
       this.camera.lookAt(0.38, 1.4, 2.4);
     } else {
@@ -2153,7 +2231,7 @@ export class World {
     this.monster.rotation.y = (this.isTitle ? Math.PI : state.mode === "qte" || state.jumpscareTimer > 0 ? Math.PI : 0) + Math.sin(this.time * 1.4) * 0.16;
     this.monsterGlow.intensity = 0.12 + (state.danger || 0) * 0.14;
     const lowSanity = Math.max(0, (40 - state.san) / 40);
-    this.camera.rotation.z += Math.sin(this.time * 2.8) * lowSanity * 0.035;
+    this.camera.rotation.z = Math.sin(this.time * 2.8) * lowSanity * 0.035;
     this.camera.fov = (this.isTitle ? 50 : this.difficulty.fov + (this.firstPerson ? 10 : 0) + lowSanity * Math.sin(this.time * 3.8) * 3.8) + this.strobe * 8;
     this.camera.updateProjectionMatrix();
     const torchSway = state.sliding ? 0.7 : 1;
@@ -2199,15 +2277,17 @@ export class World {
       this.monster.position.z + (this.isTitle ? -0.42 : 0.36)
     );
     this.monsterFill.intensity = this.isTitle ? 0.9 : !this.blackout ? 1.25 : 0.65;
+    this.monsterFill.visible = !this.isTitle && revealMonster;
     this.monsterRim.position.set(
       this.monster.position.x + 0.42,
       2.5 + this.monster.position.y,
       this.monster.position.z + (this.isTitle ? 0.55 : -0.45)
     );
     this.monsterRim.intensity = this.isTitle ? 2.15 : (this.blackout ? 0.7 : 1.8);
+    this.monsterRim.visible = !this.isTitle && revealMonster;
     for (const mote of this.dustMotes) {
       mote.position.set(
-        this.playerX + mote.userData.baseX + Math.sin(this.time * 0.7 + mote.userData.phase) * 0.3,
+        mote.userData.baseX + Math.sin(this.time * 0.7 + mote.userData.phase) * 0.3,
         mote.userData.baseY + Math.sin(this.time * 0.85 + mote.userData.phase) * 0.16,
         (this.isTitle ? 0 : state.distance) + mote.userData.baseZ
       );
@@ -2217,7 +2297,7 @@ export class World {
       const rainOrigin = this.isTitle ? 0 : state.distance;
       for (let i = 0; i < 48; i += 1) {
         const phase = (this.time * 8.5 + i * 0.73) % 25;
-        const x = this.playerX + Math.sin(i * 19.17) * 4.8;
+        const x = Math.sin(i * 19.17) * 4.8;
         const y = 5.2 - phase * 0.2;
         const z = rainOrigin + 1 + (i * 7.31) % 24;
         const offset = i * 6;
@@ -2230,7 +2310,7 @@ export class World {
       }
       this.rainGeometry.attributes.position.needsUpdate = true;
     }
-    this.ambientFlash.position.set(this.playerX, 1.4, state.distance + 3);
+    this.ambientFlash.position.set(0, 1.4, state.distance + 3);
     this.ambientFlash.intensity = this.strobe * 8;
     this.lamps.forEach((lamp, index) => {
       lamp.light.position.z = state.distance - (state.distance % 18) + lamp.zOffset;
@@ -2288,7 +2368,9 @@ export class World {
     this.player.visible = true;
     this.playerBody.children.forEach(child => { child.visible = true; });
     this.setCharacter(this.character);
-    this.monster.visible = true;
+    this.monster.visible = false;
+    this.monsterFill.visible = false;
+    this.monsterRim.visible = false;
     this.titleStage.visible = true;
     this.segments.forEach(segment => { segment.group.visible = false; });
     this.camera.fov = 50;
